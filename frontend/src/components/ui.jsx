@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { AlertCircle, CheckCircle2, LoaderCircle, RotateCw, X, Info } from "lucide-react";
 
 export function PageHeading({ eyebrow, title, description, actions }) {
@@ -130,9 +131,55 @@ export function Toast({ message, type = "info", onClose }) {
 }
 
 export function Modal({ title, onClose, children, wide = false }) {
+  const panelRef = useRef(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
+  useEffect(() => {
+    const panel = panelRef.current;
+    if (!panel) return undefined;
+
+    const previousFocus = document.activeElement;
+    const focusable = panel.querySelector("input, select, textarea, button, [href], [tabindex]:not([tabindex='-1'])");
+    if (focusable) focusable.focus();
+
+    function handleKeyDown(event) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        onCloseRef.current();
+        return;
+      }
+      if (event.key !== "Tab") return;
+
+      const elements = Array.from(panel.querySelectorAll(
+        "input:not([disabled]), select:not([disabled]), textarea:not([disabled]), button:not([disabled]), [href], [tabindex]:not([tabindex='-1'])"
+      ));
+      if (!elements.length) {
+        event.preventDefault();
+        panel.focus();
+        return;
+      }
+      const first = elements[0];
+      const last = elements[elements.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
+
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+      if (previousFocus instanceof HTMLElement) previousFocus.focus();
+    };
+  }, []);
+
   return (
     <div className="modal-backdrop" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
-      <section className={`modal-panel ${wide ? "modal-wide" : ""}`} role="dialog" aria-modal="true" aria-label={title}>
+      <section ref={panelRef} tabIndex="-1" className={`modal-panel ${wide ? "modal-wide" : ""}`} role="dialog" aria-modal="true" aria-label={title}>
         <div className="modal-heading">
           <h3>{title}</h3>
           <button className="icon-button" type="button" onClick={onClose} aria-label="Close">

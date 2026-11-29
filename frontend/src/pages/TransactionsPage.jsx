@@ -71,7 +71,7 @@ export default function TransactionsPage() {
       <PageHeading
         eyebrow="TRANSACTION HISTORY"
         title="Transactions"
-        description="Review every M-Pesa request, callback result, and customer payment outcome."
+        description="The current view shows Payment Requests. A dedicated Provider Transaction collection endpoint is required for provider-level transaction history."
         actions={
           <button className="button button-subtle" type="button" disabled={exporting} onClick={exportCsv}>
             <Download size={15} /> {exporting ? "Preparing…" : "Export CSV"}

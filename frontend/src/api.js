@@ -95,9 +95,27 @@ export async function apiRequest(path, options = {}, allowRefresh = true) {
 
 export async function downloadReport(path, filename) {
   path = versionedApiPath(path);
-  const headers = new Headers();
-  if (accessToken) headers.set("Authorization", `Bearer ${accessToken}`);
-  const response = await fetch(`${API_BASE}${path}`, { headers });
+  async function requestReport() {
+    const headers = new Headers();
+    if (accessToken) headers.set("Authorization", `Bearer ${accessToken}`);
+    return fetch(`${API_BASE}${path}`, { headers });
+  }
+
+  let response;
+  try {
+    response = await requestReport();
+  } catch {
+    throw new ApiError("Could not connect to the API. Check the server and try again.", 0);
+  }
+
+  if (response.status === 401 && refreshToken) {
+    if (await refreshSession()) {
+      response = await requestReport();
+    } else {
+      clearSession();
+    }
+  }
+
   if (!response.ok) {
     let body;
     try { body = await response.json(); } catch { body = null; }

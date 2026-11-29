@@ -3,6 +3,7 @@ import { NavLink, Outlet, useLocation } from "react-router-dom";
 import {
   Activity,
   Bell,
+  Blend,
   ChevronDown,
   CircleHelp,
   FileText,
@@ -27,6 +28,7 @@ const navigation = [
   { label: "Invoices", to: "/invoices", icon: FileText },
   { label: "Payment links", to: "/payment-links", icon: Link2 },
   { label: "Customers", to: "/customers", icon: Users },
+  { label: "Reconciliation", to: "/reconciliation", icon: Blend },
   { label: "Analytics", to: "/analytics", icon: Activity },
   { label: "Notifications", to: "/notifications", icon: Bell }
 ];
@@ -38,6 +40,7 @@ const pageNames = {
   "/invoices": "Invoices",
   "/payment-links": "Payment links",
   "/customers": "Customers",
+  "/reconciliation": "Reconciliation",
   "/analytics": "Analytics",
   "/notifications": "Notifications",
   "/subscription": "Subscription",
@@ -130,8 +133,7 @@ export default function AppShell() {
   const sidebar = (
     <aside className="sidebar">
       <div className="brand-lockup">
-        <span className="brand-mark"><span /></span>
-        <span><strong>peyflow</strong><small>MERCHANT WORKSPACE</small></span>
+        <img src="/brand/peylora-primary-dark.svg" alt="Peylora" />
       </div>
       <div className="workspace-label">WORKSPACE <ChevronDown size={13} /></div>
       <div className="workspace-name"><span className="workspace-avatar">{initials || "M"}</span><span><strong>{user?.name || "Merchant account"}</strong><small>Merchant workspace</small></span></div>
@@ -178,7 +180,7 @@ export default function AppShell() {
           </div>
         </header>
         <main className="page-content"><Outlet /></main>
-        <footer className="app-footer"><span>peyflow</span><span>Daraja sandbox · KES</span></footer>
+        <footer className="app-footer"><span>Peylora</span><span>Daraja sandbox · KES</span></footer>
       </div>
     </div>
   );

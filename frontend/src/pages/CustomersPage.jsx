@@ -8,8 +8,7 @@ import {
   ErrorState,
   PageHeading,
   SkeletonTable,
-  formatDate,
-  formatKes
+  formatDate
 } from "../components/ui.jsx";
 
 export default function CustomersPage() {
@@ -35,7 +34,6 @@ export default function CustomersPage() {
             total: 0,
             purchases: 0
           };
-          current.total += Number(invoice.total_amount || 0);
           current.purchases += 1;
           current.lastInvoice = invoice.created_at;
           current.email = invoice.customer?.email || current.email;
@@ -86,8 +84,7 @@ export default function CustomersPage() {
                   <th>Customer</th>
                   <th>Phone</th>
                   <th>Invoices</th>
-                  <th>Revenue</th>
-                  <th>Last payment</th>
+                  <th>Latest invoice</th>
                 </tr>
               </thead>
               <tbody>
@@ -99,7 +96,6 @@ export default function CustomersPage() {
                     </td>
                     <td>{customer.phone}</td>
                     <td>{customer.purchases}</td>
-                    <td className="amount-cell">{formatKes(customer.total)}</td>
                     <td>{formatDate(customer.lastInvoice)}</td>
                   </tr>
                 ))}
@@ -109,7 +105,7 @@ export default function CustomersPage() {
         ) : (
           <EmptyState
             title="No customer records available"
-            description="The current backend does not expose a dedicated customer API yet, so merchant customer records are shown only where invoice data exists."
+            description="The current backend does not expose a dedicated customer API yet. Customer records shown here are inferred only from invoice data."
             icon={<Building2 size={16} />}
           />
         )}

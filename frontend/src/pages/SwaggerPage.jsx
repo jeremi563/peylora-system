@@ -9,7 +9,7 @@ export default function SwaggerPage() {
     <div className="page-stack">
       <PageHeading
         eyebrow="API DOCUMENTATION"
-        title="peyflow API reference"
+        title="Peylora API reference"
         description="This project serves the live backend specification directly from the API layer. Use the Swagger UI to inspect the real endpoints, callback payloads, and payment lifecycle flows."
         actions={
           <a className="button button-primary" href={swaggerUrl} target="_blank" rel="noreferrer">
