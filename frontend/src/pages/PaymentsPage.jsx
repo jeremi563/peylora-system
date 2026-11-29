@@ -301,7 +301,7 @@ export default function PaymentsPage() {
               <CheckCircle2 size={16} />
               <div>
                 <strong>Payment attempt confirmed by Safaricom</strong>
-                <p>Funds transferred successfully via M-Pesa.</p>
+                <p>M-Pesa provider outcome confirmed. Settlement status is displayed separately in reconciliation.</p>
               </div>
             </div>
           )}

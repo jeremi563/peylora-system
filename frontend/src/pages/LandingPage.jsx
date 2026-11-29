@@ -1,37 +1,39 @@
-import { ArrowRight, BarChart3, CheckCircle2, CreditCard, FileText, KeyRound, ShieldCheck, Workflow } from "lucide-react";
+import {
+  ArrowRight,
+  BadgeCheck,
+  Banknote,
+  CircleCheck,
+  FileText,
+  Layers3,
+  Link2,
+  LockKeyhole,
+  ReceiptText,
+  ShieldCheck,
+  WalletCards
+} from "lucide-react";
 import { Link } from "react-router-dom";
 
 import { apiBaseUrl } from "../api.js";
 
-const featureCards = [
+const capabilities = [
   {
-    icon: CreditCard,
-    title: "M-Pesa payments",
-    text: "Create payment requests, trigger STK pushes, and track outcomes cleanly from one workspace."
+    icon: Link2,
+    label: "Collect",
+    title: "M-Pesa requests and links",
+    text: "Create fixed Payment Requests, trigger STK pushes, and share single-use or reusable payment links."
   },
   {
-    icon: FileText,
-    title: "Invoices and billing",
-    text: "Send professional invoice flows with clear status tracking and invoice-to-payment linking."
+    icon: BadgeCheck,
+    label: "Understand",
+    title: "Provider confirmation",
+    text: "Separate collection intent, Payment Attempts and confirmed Provider Transactions without losing callback evidence."
   },
   {
-    icon: BarChart3,
-    title: "Revenue analytics",
-    text: "Review successful payments, review payout trends, and monitor payment health with actionable reporting."
+    icon: WalletCards,
+    label: "Reconcile",
+    title: "Settlement to bank evidence",
+    text: "Import settlement evidence, review exceptions and connect batches to documented bank deposits."
   }
-];
-
-const processSteps = [
-  { label: "1", title: "Create the request", text: "Define the amount, customer, and reference details in the merchant workspace." },
-  { label: "2", title: "Collect securely", text: "Send the M-Pesa prompt and keep the customer in a clear, guided payment flow." },
-  { label: "3", title: "Track and reconcile", text: "Review status updates, reconcile outcomes, and export transaction activity when needed." }
-];
-
-const docLinks = [
-  { title: "Getting started", copy: "Configure your merchant workspace and begin collecting payments securely." },
-  { title: "Authentication", copy: "Manage login, refresh tokens, password recovery, and verification flows." },
-  { title: "Payments API", copy: "Create payment requests, track status, and review STK callback outcomes." },
-  { title: "Webhooks", copy: "Handle callback processing and transaction lifecycle updates with confidence." }
 ];
 
 export default function LandingPage() {
@@ -40,134 +42,212 @@ export default function LandingPage() {
   return (
     <div className="landing-shell">
       <header className="landing-header">
-        <div className="landing-brand" aria-label="peyflow merchant workspace">
-          <span className="brand-mark landing-mark"><span /></span>
-          <span><strong>peyflow</strong><small>MERCHANT WORKSPACE</small></span>
-        </div>
+        <Link className="landing-brand" to="/home" aria-label="Peylora merchant workspace">
+          <img src="/brand/peylora-primary.svg" alt="" />
+        </Link>
         <nav className="landing-nav" aria-label="Primary navigation">
           <a href="#platform">Platform</a>
-          <a href="#features">Features</a>
-          <a href="#process">How it works</a>
+          <a href="#collection">Collection</a>
+          <a href="#reconciliation">Reconciliation</a>
           <a href="#developers">Developers</a>
         </nav>
         <div className="landing-actions">
-          <a className="button button-subtle" href={docsUrl} target="_blank" rel="noreferrer">API docs</a>
-          <Link className="button button-primary" to="/login">Log in</Link>
+          <Link className="landing-login" to="/login">Sign in</Link>
+          <Link className="landing-create" to="/register">Create account</Link>
         </div>
       </header>
 
       <main className="landing-main">
-        <section className="landing-hero">
+        <section className="landing-hero" id="platform">
           <div className="landing-copy">
-            <span className="eyebrow landing-eyebrow">PAYMENT MANAGEMENT FOR MODERN BUSINESSES</span>
-            <h1>Collect, track, and reconcile M-Pesa payments with clarity.</h1>
+            <div className="landing-kicker"><span /> Kenyan M-Pesa operations</div>
+            <h1>Collect payments. <em>Understand</em> where your money is.</h1>
             <p>
-              Peyflow brings M-Pesa collections, payment links, invoices, and transaction reporting into one workspace,
-              helping your team follow each payment from request through reconciliation.
+              Peylora gives Kenyan merchants a clearer view from M-Pesa collection to provider
+              confirmation, settlement evidence and bank deposits.
             </p>
             <div className="landing-cta-row">
-              <Link className="button button-primary" to="/register">Create account</Link>
-              <a className="button button-subtle" href={docsUrl} target="_blank" rel="noreferrer">View API reference</a>
+              <Link className="landing-create landing-create-large" to="/register">
+                Create merchant account <ArrowRight size={17} />
+              </Link>
+              <a className="landing-secondary" href={docsUrl} target="_blank" rel="noreferrer">
+                View API reference
+              </a>
             </div>
             <ul className="trust-list" aria-label="Key product capabilities">
-              <li><CheckCircle2 size={16} /> Payment links</li>
-              <li><CheckCircle2 size={16} /> Invoice workflows</li>
-              <li><CheckCircle2 size={16} /> Analytics and reporting</li>
+              <li><CircleCheck size={16} /> Merchant-scoped</li>
+              <li><CircleCheck size={16} /> Settlement-aware</li>
+              <li><CircleCheck size={16} /> Audit-ready</li>
             </ul>
           </div>
-          <div className="hero-panel" aria-label="Platform overview panel">
-            <div className="hero-panel-top">
-              <span className="status-pill success">System online</span>
-              <span className="status-pill muted">Sandbox</span>
+
+          <div className="landing-preview" aria-label="Illustrative product workflow">
+            <div className="preview-bar">
+              <div className="preview-brand">
+                <img src="/brand/peylora-icon.svg" alt="" />
+                <span>Peylora</span>
+              </div>
+              <span className="preview-period">Financial position</span>
             </div>
-            <div className="hero-feature-list">
-              <div className="feature-brief">
-                <strong>Secure collection</strong>
-                <small>STK push requests, payment links, and transaction tracking in one workflow.</small>
+            <div className="preview-content">
+              <div className="preview-side" aria-hidden="true">
+                <span className="preview-nav active"><Layers3 size={15} /> Overview</span>
+                <span className="preview-nav"><ReceiptText size={15} /> Payments</span>
+                <span className="preview-nav"><WalletCards size={15} /> Reconciliation</span>
               </div>
-              <div className="feature-brief">
-                <strong>Operational clarity</strong>
-                <small>Real-time payment status updates with cleaner reconciliation for your team.</small>
-              </div>
-              <div className="feature-brief">
-                <strong>Developer access</strong>
-                <small>Documented APIs and webhook flow to connect your business systems with confidence.</small>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <section className="feature-section" id="features">
-          <div className="section-heading">
-            <span className="eyebrow">PLATFORM</span>
-            <h2>Everything a growing merchant needs.</h2>
-          </div>
-          <div className="feature-grid">
-            {featureCards.map(({ icon: Icon, title, text }) => (
-              <article key={title} className="info-card">
-                <div className="info-icon"><Icon size={19} /></div>
-                <h3>{title}</h3>
-                <p>{text}</p>
-              </article>
-            ))}
-          </div>
-        </section>
-
-        <section className="process-section" id="process">
-          <div className="section-heading narrow">
-            <span className="eyebrow">WORKFLOW</span>
-            <h2>Simple payment operations, clear status.</h2>
-          </div>
-          <div className="process-grid">
-            {processSteps.map(({ label, title, text }) => (
-              <article key={label} className="step-card">
-                <span className="step-number">{label}</span>
-                <h3>{title}</h3>
-                <p>{text}</p>
-              </article>
-            ))}
-          </div>
-        </section>
-
-        <section className="developer-section" id="developers">
-          <div className="section-heading">
-            <span className="eyebrow">DEVELOPER EXPERIENCE</span>
-            <h2>Documentation built for technical teams.</h2>
-          </div>
-          <div className="doc-grid">
-            {docLinks.map(({ title, copy }) => (
-              <article key={title} className="doc-card">
-                <div className="doc-card-header">
-                  <Workflow size={18} />
-                  <strong>{title}</strong>
+              <div className="preview-main">
+                <div className="preview-heading">
+                  <div>
+                    <small>WORKSPACE</small>
+                    <strong>Payment visibility</strong>
+                  </div>
+                  <span className="preview-source">KES · Source-aware</span>
                 </div>
-                <p>{copy}</p>
-                <a href={docsUrl} target="_blank" rel="noreferrer">Open docs <ArrowRight size={15} /></a>
+                <div className="preview-domain">
+                  <article>
+                    <span className="preview-domain-icon provider"><BadgeCheck size={16} /></span>
+                    <div><small>PROVIDER OUTCOME</small><strong>Payment confirmed</strong></div>
+                    <span className="preview-status confirmed">Confirmed</span>
+                  </article>
+                  <article>
+                    <span className="preview-domain-icon settlement"><Banknote size={16} /></span>
+                    <div><small>SETTLEMENT EVIDENCE</small><strong>Evidence imported</strong></div>
+                    <span className="preview-status pending">Review</span>
+                  </article>
+                  <article>
+                    <span className="preview-domain-icon bank"><FileText size={16} /></span>
+                    <div><small>BANK DEPOSIT</small><strong>Deposit reference</strong></div>
+                    <span className="preview-status pending">Unmatched</span>
+                  </article>
+                </div>
+                <div className="preview-footer">
+                  <span><ShieldCheck size={14} /> Evidence remains separate</span>
+                  <span>Read-only preview</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section className="landing-capabilities" id="collection">
+          <div className="section-heading">
+            <span>ONE WORKSPACE</span>
+            <h2>Money movement should be visible at every stage.</h2>
+          </div>
+          <div className="capability-grid">
+            {capabilities.map(({ icon: Icon, label, title, text }) => (
+              <article key={title}>
+                <div className="capability-top">
+                  <span><Icon size={18} /></span>
+                  <small>{label}</small>
+                </div>
+                <h3>{title}</h3>
+                <p>{text}</p>
               </article>
             ))}
           </div>
         </section>
 
-        <section className="security-section" id="platform">
-          <div className="security-panel">
-            <div className="section-heading narrow left-align">
-              <span className="eyebrow">SECURITY</span>
-              <h2>Built around the requirements of regulated fintech workflows.</h2>
-            </div>
-            <div className="security-list">
-              <div className="security-item"><ShieldCheck size={18} /><div><strong>Protected access</strong><small>JWT-based merchant authentication and request validation.</small></div></div>
-              <div className="security-item"><KeyRound size={18} /><div><strong>Secure configuration</strong><small>Credentials remain on the backend and are never exposed in the browser.</small></div></div>
-            </div>
+        <section className="reconciliation-story" id="reconciliation">
+          <div className="story-copy">
+            <span className="story-eyebrow">FINANCIAL CLARITY</span>
+            <h2>Provider confirmation is not settlement. Settlement is not a bank deposit.</h2>
+            <p>
+              Peylora preserves those boundaries. Payments remain traceable to provider transactions,
+              settlement evidence remains merchant-scoped, and exceptions stay visible until reviewed.
+            </p>
+            <ul>
+              <li><CircleCheck size={16} /> Original evidence is retained</li>
+              <li><CircleCheck size={16} /> Duplicates and conflicts remain visible</li>
+              <li><CircleCheck size={16} /> Operator decisions require evidence and reasons</li>
+            </ul>
           </div>
+          <div className="story-flow" aria-label="Payment and reconciliation stages">
+            <article>
+              <span>01</span>
+              <div><strong>Payment Request</strong><small>Collection intent</small></div>
+              <ArrowRight size={16} />
+            </article>
+            <article>
+              <span>02</span>
+              <div><strong>Provider Transaction</strong><small>Provider-confirmed outcome</small></div>
+              <ArrowRight size={16} />
+            </article>
+            <article>
+              <span>03</span>
+              <div><strong>Settlement Evidence</strong><small>Imported or matched record</small></div>
+              <ArrowRight size={16} />
+            </article>
+            <article>
+              <span>04</span>
+              <div><strong>Bank Deposit</strong><small>Merchant bank evidence</small></div>
+            </article>
+          </div>
+        </section>
+
+        <section className="landing-developer" id="developers">
+          <div className="section-heading">
+            <span>FOR YOUR TEAM AND YOUR SYSTEMS</span>
+            <h2>Built for operational transparency.</h2>
+          </div>
+          <div className="developer-grid">
+            <article>
+              <LockKeyhole size={20} />
+              <h3>Protected access</h3>
+              <p>JWT authentication, merchant/administrator roles and backend request validation.</p>
+            </article>
+            <article>
+              <ShieldCheck size={20} />
+              <h3>Evidence-preserving</h3>
+              <p>Financial reconciliation actions remain explicit, scoped and auditable.</p>
+            </article>
+            <article>
+              <BadgeCheck size={20} />
+              <h3>Documented APIs</h3>
+              <p>Explore collection, invoice, accounting and reconciliation endpoints through Swagger.</p>
+              <a href={docsUrl} target="_blank" rel="noreferrer">Open API docs <ArrowRight size={14} /></a>
+            </article>
+          </div>
+        </section>
+
+        <section className="landing-faq">
+          <div className="section-heading">
+            <span>COMMON QUESTIONS</span>
+            <h2>Clarity before collection.</h2>
+          </div>
+          <div className="faq-grid">
+            <details>
+              <summary>Does a successful M-Pesa payment mean money has settled?</summary>
+              <p>No. Peylora keeps provider confirmation separate from settlement evidence and bank deposits.</p>
+            </details>
+            <details>
+              <summary>Can reconciliation create or change a refund or allocation?</summary>
+              <p>No. Reconciliation records evidence and operator decisions without silently changing financial records.</p>
+            </details>
+            <details>
+              <summary>Can a merchant see another merchant's evidence?</summary>
+              <p>No. Settlement evidence, deposits and reconciliation results remain merchant-scoped and authorized by the backend.</p>
+            </details>
+          </div>
+        </section>
+
+        <section className="landing-final-cta">
+          <div>
+            <span>START WITH A CLEARER VIEW</span>
+            <h2>Collect with confidence. Reconcile with evidence.</h2>
+          </div>
+          <Link className="landing-create landing-create-large" to="/register">
+            Create merchant account <ArrowRight size={17} />
+          </Link>
         </section>
       </main>
 
       <footer className="landing-footer">
-        <div className="landing-brand footer-brand">
-          <span className="brand-mark landing-mark"><span /></span>
-          <span><strong>peyflow</strong><small>MERCHANT WORKSPACE</small></span>
-        </div>
-        <span>Payment management software for modern merchants.</span>
+        <Link className="landing-brand" to="/home" aria-label="Peylora">
+          <img src="/brand/peylora-primary.svg" alt="" />
+        </Link>
+        <span>Payment collection and reconciliation for Kenyan merchants.</span>
+        <Link to="/login">Sign in</Link>
       </footer>
     </div>
   );

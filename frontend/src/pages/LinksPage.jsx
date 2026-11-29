@@ -12,7 +12,7 @@ export default function LinksPage() {
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState("");
   const [toast, setToast] = useState(null);
-  const [form, setForm] = useState({ description: "", amount: "", expiresAt: "" });
+  const [form, setForm] = useState({ description: "", amount: "", expiresAt: "", useMode: "REUSABLE" });
 
   async function load() {
     setLoading(true);
@@ -38,11 +38,12 @@ export default function LinksPage() {
         body: JSON.stringify({
           description: form.description,
           amount: Number(form.amount),
-          ...(form.expiresAt ? { expiresAt: new Date(`${form.expiresAt}T23:59:00`).toISOString() } : {})
+          ...(form.expiresAt ? { expiresAt: new Date(`${form.expiresAt}T23:59:00`).toISOString() } : {}),
+          useMode: form.useMode
         })
       });
       setModal(false);
-      setForm({ description: "", amount: "", expiresAt: "" });
+      setForm({ description: "", amount: "", expiresAt: "", useMode: "REUSABLE" });
       setToast({ type: "success", message: "Payment link created and copied!" });
       await load();
       await copyLink(result.paymentLink.reference);
@@ -103,6 +104,7 @@ export default function LinksPage() {
                   <th>Reference</th>
                   <th>Amount</th>
                   <th>Payments</th>
+                  <th>Use mode</th>
                   <th>Status</th>
                   <th>Expires</th>
                   <th>Actions</th>
@@ -121,6 +123,7 @@ export default function LinksPage() {
                       {link.payment_count ?? 0}
                       <small className="table-secondary">{link.successful_payment_count ?? 0} successful</small>
                     </td>
+                    <td><StatusBadge status={link.useMode || link.use_mode || "REUSABLE"} /></td>
                     <td><StatusBadge status={link.status} /></td>
                     <td>{formatDate(link.expires_at)}</td>
                     <td>
@@ -192,6 +195,13 @@ export default function LinksPage() {
             <label>
               Expiry date <small>Optional</small>
               <input type="date" value={form.expiresAt} onChange={(event) => setForm({ ...form, expiresAt: event.target.value })} />
+            </label>
+            <label>
+              Use mode
+              <select value={form.useMode} onChange={(event) => setForm({ ...form, useMode: event.target.value })}>
+                <option value="REUSABLE">Reusable until fulfilled</option>
+                <option value="SINGLE_USE">Single-use after first success</option>
+              </select>
             </label>
             <div className="modal-actions">
               <button className="button button-subtle" type="button" onClick={() => setModal(false)}>Cancel</button>

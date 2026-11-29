@@ -32,11 +32,7 @@ export default function DeveloperPage() {
     <div className="developer-shell">
       <aside className="developer-sidebar">
         <div className="developer-brand">
-          <span className="brand-mark landing-mark"><span /></span>
-          <div>
-            <strong>peyflow</strong>
-            <small>DEVELOPER PORTAL</small>
-          </div>
+          <img src="/brand/peylora-primary.svg" alt="Peylora" />
         </div>
         <nav className="developer-nav" aria-label="Developer documentation nav">
           <a href="#overview">Overview</a>

@@ -144,7 +144,7 @@ export default function InvoicesPage() {
             Status{" "}
             <select value={status} onChange={(event) => setStatus(event.target.value)}>
               <option value="">All statuses</option>
-              {["DRAFT", "SENT", "PENDING", "PAID", "OVERDUE", "CANCELLED"].map((item) => (
+              {["DRAFT", "SENT", "PENDING", "PARTIALLY_PAID", "PAID", "OVERDUE", "CANCELLED"].map((item) => (
                 <option key={item}>{item}</option>
               ))}
             </select>
