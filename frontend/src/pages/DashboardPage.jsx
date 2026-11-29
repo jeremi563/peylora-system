@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useMemo } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { ArrowDownRight, ArrowRight, ArrowUpRight, CircleDollarSign, Clock3, Plus, ReceiptText, RotateCw, TriangleAlert } from "lucide-react";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Link } from "react-router-dom";
@@ -31,34 +32,36 @@ function MetricSkeleton() {
 }
 
 export default function DashboardPage() {
-  const [dashboard, setDashboard] = useState(null);
-  const [payments, setPayments] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [refreshing, setRefreshing] = useState(false);
-  const today = new Date().toISOString().slice(0, 10);
-  const from = new Date(Date.now() - 29 * 86_400_000).toISOString().slice(0, 10);
+  const range = useMemo(() => {
+    const today = new Date().toISOString().slice(0, 10);
+    const from = new Date(Date.now() - 29 * 86_400_000).toISOString().slice(0, 10);
+    return { from, today };
+  }, []);
 
-  async function load(isRefresh = false) {
-    if (isRefresh) setRefreshing(true);
-    else setLoading(true);
-    try {
-      const [analytics, recent] = await Promise.all([
-        apiRequest(`/api/analytics/dashboard?from=${from}&to=${today}&interval=day`),
-        apiRequest("/api/payments?page=1&limit=6")
-      ]);
-      setDashboard(analytics.dashboard);
-      setPayments(recent.payments || []);
-      setError("");
-    } catch (requestError) {
-      setError(requestError.message);
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
+  const analyticsQuery = useQuery({
+    queryKey: ["dashboard", "analytics", range.from, range.today],
+    queryFn: () => apiRequest(
+      `/api/analytics/dashboard?from=${range.from}&to=${range.today}&interval=day`
+    )
+  });
+  const paymentsQuery = useQuery({
+    queryKey: ["dashboard", "recent-payments"],
+    queryFn: () => apiRequest("/api/payments?page=1&limit=6")
+  });
+
+  const loading = analyticsQuery.isLoading || paymentsQuery.isLoading;
+  const refreshing = analyticsQuery.isFetching || paymentsQuery.isFetching;
+  const requestError = analyticsQuery.error || paymentsQuery.error;
+  const dashboard = analyticsQuery.data?.dashboard || null;
+  const payments = paymentsQuery.data?.payments || [];
+  const error = requestError?.message || "";
+
+  async function refreshDashboard() {
+    await Promise.all([
+      analyticsQuery.refetch(),
+      paymentsQuery.refetch()
+    ]);
   }
-
-  useEffect(() => { load(); }, []);
 
   if (loading && !dashboard) {
     return (
@@ -79,7 +82,7 @@ export default function DashboardPage() {
     return (
       <div className="page-stack">
         <PageHeading eyebrow="WORKSPACE DASHBOARD" title="Business at a glance" />
-        <ErrorState title="Could not load dashboard data" message={error} onRetry={() => load()} />
+        <ErrorState title="Could not load dashboard data" message={error} onRetry={refreshDashboard} />
       </div>
     );
   }
@@ -95,7 +98,7 @@ export default function DashboardPage() {
         description="A live view of payments across your workspace."
         actions={
           <>
-            <button className="button button-subtle" type="button" onClick={() => load(true)} disabled={refreshing}>
+            <button className="button button-subtle" type="button" onClick={refreshDashboard} disabled={refreshing}>
               <RotateCw size={15} className={refreshing ? "spin" : ""} /> Refresh
             </button>
             <Link className="button button-primary" to="/payments">

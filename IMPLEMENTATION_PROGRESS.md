@@ -30,6 +30,8 @@ Implementation is in progress on `frontend/peylora-transformation`.
 - Completing responsive and brand usage across authentication, developer and public payment pages.
 - Migrating server-state loading to TanStack Query.
 - Completing browser verification for authenticated merchant and operator routes.
+- Dashboard server-state loading is now handled by TanStack Query.
+- Migrating the dashboard from component-owned loading to TanStack Query.
 
 ## Pending
 
