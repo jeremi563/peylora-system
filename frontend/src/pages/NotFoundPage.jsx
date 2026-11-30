@@ -12,7 +12,7 @@ export default function NotFoundPage() {
         <h2>Page or link does not exist</h2>
         <p>The page, checkout link, or resource you are looking for has moved, expired, or does not exist.</p>
         <div className="not-found-actions">
-          <Link className="button button-primary" to="/">
+          <Link className="button button-primary" to="/home">
             <ArrowLeft size={16} /> Return to dashboard
           </Link>
         </div>

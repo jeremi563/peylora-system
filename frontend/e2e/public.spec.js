@@ -28,3 +28,10 @@ test("login navigation renders without overflow", async ({ page }) => {
   }));
   expect(dimensions.scrollWidth).toBeLessThanOrEqual(dimensions.clientWidth);
 });
+
+test("root URL loads the public homepage without authentication", async ({ page }) => {
+  await page.goto("/");
+
+  await expect(page).toHaveURL(/\/home$/);
+  await expect(page.getByRole("heading", { name: /collect payments/i })).toBeVisible();
+});
