@@ -3,9 +3,9 @@
 ## Status
 
 PR #72 (authentication and visual-system polish), PR #71 (responsive workspace
-navigation), PR #70 (reconciliation evidence controls), and PR #73 (Admin
-console query-state migration) have been merged. Customer accounting query-state
-work is in draft PR #74 on `frontend/customer-accounting-query-state`.
+navigation), PR #70 (reconciliation evidence controls), PR #73 (Admin console
+query-state migration), and PR #74 (Customer accounting query-state) have been
+merged. Current work is on `frontend/transactions-query-state`.
 
 ## Completed
 
@@ -35,10 +35,12 @@ work is in draft PR #74 on `frontend/customer-accounting-query-state`.
 - Added unit and browser coverage for Admin role gating, retry payloads and refreshed activity data.
 - Moved invoice-linked customer accounting details to an invoice-keyed query and refreshes customer/accounting views after oldest-first credit allocation.
 - Added unit and browser coverage for customer accounting refresh after allocation.
+- Migrated Transactions filtering, pagination and export progress to shared TanStack Query state while retaining the explicit Payment Request fallback for unavailable Provider Transaction history.
+- Added unit and browser coverage for filtering, pagination, retry and CSV export.
 
 ## Current work
 
-- Draft PR #74 contains the Customers page query-state migration and is awaiting review.
+- Prepare a focused reviewable PR for the Transactions page query-state migration.
 
 ## Pending
 
@@ -54,9 +56,9 @@ work is in draft PR #74 on `frontend/customer-accounting-query-state`.
 - `npm --prefix frontend run build`: passing on Vite 8.4.0.
 - `npm audit --prefix frontend --omit=dev`: 0 runtime vulnerabilities.
 - Browser verification passed for the rebuilt homepage and login at 390px and 375px; no horizontal overflow or console errors were observed.
-- `npm --prefix frontend run test:e2e`: passing (eight public/authenticated browser tests).
-- `npm --prefix frontend test`: passing (five tests).
-- `npm --prefix frontend run build`: passing after the Customers page query migration.
+- `npm --prefix frontend run test:e2e`: passing (nine public/authenticated browser tests).
+- `npm --prefix frontend test`: passing (seven tests).
+- `npm --prefix frontend run build`: passing after the Transactions page query migration.
 - Lighthouse accessibility audits score 100 for both login and registration pages; their unrelated SEO/agentic discovery failures are unchanged.
 - Mobile workspace navigation passes at 320, 375, 390, 768, 900, 901 and 1024px; opening the drawer, Escape dismissal, focus return and resizing to desktop are verified.
 - Registration passes browser overflow checks at 320, 375, 390, 768 and 1024px; login passes at 375px. Reduced-motion behavior is verified.

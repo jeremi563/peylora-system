@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, Download, Search, ShieldAlert } from "lucide-react";
 
 import { apiRequest, downloadReport } from "../api.js";
@@ -15,54 +16,75 @@ import {
 } from "../components/ui.jsx";
 
 export default function TransactionsPage() {
-  const [items, setItems] = useState([]);
   const [page, setPage] = useState(1);
-  const [pages, setPages] = useState(1);
-  const [total, setTotal] = useState(0);
   const [status, setStatus] = useState("");
   const [search, setSearch] = useState("");
-  const [loading, setLoading] = useState(true);
+  const [appliedSearch, setAppliedSearch] = useState("");
   const [error, setError] = useState("");
   const [toast, setToast] = useState(null);
-  const [exporting, setExporting] = useState(false);
+  const [dismissedQueryError, setDismissedQueryError] = useState("");
 
-  async function load(nextPage = 1) {
-    setLoading(true);
-    try {
-      const params = new URLSearchParams({ page: String(nextPage), limit: "25" });
+  const paymentsQuery = useQuery({
+    queryKey: ["payments", "list", page, status, appliedSearch],
+    queryFn: () => {
+      const params = new URLSearchParams({ page: String(page), limit: "25" });
       if (status) params.set("status", status);
-      if (search.trim()) params.set("search", search.trim());
-      const result = await apiRequest(`/api/payments?${params}`);
-      setItems(result.payments || []);
-      setPage(result.pagination?.page || nextPage);
-      setPages(result.pagination?.pages || 1);
-      setTotal(result.pagination?.total || 0);
-      setError("");
-    } catch (requestError) {
-      setError(requestError.message);
-    } finally {
-      setLoading(false);
+      if (appliedSearch) params.set("search", appliedSearch);
+      return apiRequest(`/api/payments?${params}`);
     }
-  }
-
-  useEffect(() => {
-    load(1);
-  }, [status]);
-
-  async function exportCsv() {
-    if (!exporting) {
-      setExporting(true);
+  });
+  const exportMutation = useMutation({
+    mutationFn: () => {
       const to = new Date().toISOString().slice(0, 10);
       const from = new Date(Date.now() - 30 * 86_400_000).toISOString().slice(0, 10);
-      try {
-        await downloadReport(`/api/analytics/reports/transactions?from=${from}&to=${to}&format=csv`, `transactions-${from}-to-${to}.csv`);
-        setToast({ type: "success", message: "Transactions exported successfully" });
-      } catch (requestError) {
-        setError(requestError.message);
-      } finally {
-        setExporting(false);
-      }
+      return downloadReport(`/api/analytics/reports/transactions?from=${from}&to=${to}&format=csv`, `transactions-${from}-to-${to}.csv`);
+    },
+    onSuccess: () => setToast({ type: "success", message: "Transactions exported successfully" }),
+    onError: (requestError) => setError(requestError.message)
+  });
+
+  const items = paymentsQuery.data?.payments || [];
+  const pagination = paymentsQuery.data?.pagination || { page, pages: 1, total: 0 };
+  const currentPage = pagination.page || page;
+  const pages = pagination.pages || 1;
+  const total = pagination.total || 0;
+  const loading = paymentsQuery.isLoading;
+  const queryError = paymentsQuery.error?.message || "";
+  const visibleQueryError = queryError === dismissedQueryError ? "" : queryError;
+  const exporting = exportMutation.isPending;
+
+  function load(nextPage = 1, nextStatus = status) {
+    const nextSearch = search.trim();
+    setError("");
+    setDismissedQueryError("");
+    setSearch(nextSearch);
+    setAppliedSearch(nextSearch);
+    setStatus(nextStatus);
+    setPage(nextPage);
+  }
+
+  function exportCsv() {
+    exportMutation.mutate();
+  }
+
+  function retryLoad() {
+    if (search.trim() !== appliedSearch) {
+      load(1);
+      return;
     }
+
+    setError("");
+    setDismissedQueryError("");
+    paymentsQuery.refetch();
+  }
+
+  function clearFilters() {
+    setError("");
+    setDismissedQueryError("");
+    setStatus("");
+    setSearch("");
+    setAppliedSearch("");
+    setPage(1);
   }
 
   return (
@@ -78,7 +100,13 @@ export default function TransactionsPage() {
           </button>
         }
       />
-      <ErrorNotice message={error} onDismiss={() => setError("")} />
+      <ErrorNotice
+        message={error || visibleQueryError}
+        onDismiss={() => {
+          setError("");
+          setDismissedQueryError(queryError);
+        }}
+      />
       <section className="surface table-surface">
         <div className="table-toolbar">
           <div className="search-field">
@@ -93,7 +121,7 @@ export default function TransactionsPage() {
           </div>
           <label className="filter-label">
             Status
-            <select value={status} onChange={(event) => setStatus(event.target.value)}>
+            <select value={status} onChange={(event) => load(1, event.target.value)}>
               <option value="">All statuses</option>
               {"SUCCESS,PENDING,FAILED,CANCELLED,TIMEOUT".split(",").map((item) => (
                 <option key={item} value={item}>{item}</option>
@@ -104,8 +132,8 @@ export default function TransactionsPage() {
 
         {loading ? (
           <SkeletonTable rows={6} cols={7} />
-        ) : error && !items.length ? (
-          <ErrorState message={error} onRetry={() => load(1)} />
+        ) : (error || queryError) && !items.length ? (
+          <ErrorState message={error || queryError} onRetry={retryLoad} />
         ) : items.length ? (
           <>
             <div className="table-scroll">
@@ -145,11 +173,11 @@ export default function TransactionsPage() {
             <div className="table-pagination">
               <span>{total} transaction{total === 1 ? "" : "s"}</span>
               <div>
-                <button className="icon-button" type="button" disabled={page <= 1} onClick={() => load(page - 1)} aria-label="Previous page">
+                <button className="icon-button" type="button" disabled={currentPage <= 1} onClick={() => load(currentPage - 1)} aria-label="Previous page">
                   <ChevronLeft size={16} />
                 </button>
-                <span>Page {page} of {Math.max(1, pages)}</span>
-                <button className="icon-button" type="button" disabled={page >= pages} onClick={() => load(page + 1)} aria-label="Next page">
+                <span>Page {currentPage} of {Math.max(1, pages)}</span>
+                <button className="icon-button" type="button" disabled={currentPage >= pages} onClick={() => load(currentPage + 1)} aria-label="Next page">
                   <ChevronRight size={16} />
                 </button>
               </div>
@@ -159,11 +187,7 @@ export default function TransactionsPage() {
           <EmptyState
             title="No transactions found"
             description="Create a payment request or adjust your filters to review transaction history."
-            action={
-              <button className="button button-secondary" type="button" onClick={() => { setStatus(""); setSearch(""); }}>
-                Clear filters
-              </button>
-            }
+            action={<button className="button button-secondary" type="button" onClick={clearFilters}>Clear filters</button>}
             icon={<ShieldAlert size={16} />}
           />
         )}
