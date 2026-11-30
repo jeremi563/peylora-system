@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, Copy, FilePlus2, Link2, Plus, Printer, Search } from "lucide-react";
 
 import { apiRequest } from "../api.js";
@@ -7,44 +8,81 @@ import { EmptyState, ErrorNotice, ErrorState, formatDate, formatKes, Modal, Page
 const freshItem = () => ({ description: "", quantity: 1, unitAmount: "" });
 
 export default function InvoicesPage() {
-  const [invoices, setInvoices] = useState([]);
-  const [pagination, setPagination] = useState({ page: 1, limit: 25, total: 0, pages: 0 });
   const [status, setStatus] = useState("");
   const [search, setSearch] = useState("");
-  const [loading, setLoading] = useState(true);
-  const [busy, setBusy] = useState(false);
+  const [page, setPage] = useState(1);
   const [error, setError] = useState("");
   const [toast, setToast] = useState(null);
   const [creating, setCreating] = useState(false);
   const [selected, setSelected] = useState(null);
   const [form, setForm] = useState({ invoiceNumber: "", customerName: "", phoneNumber: "", email: "", dueAt: "", items: [freshItem()] });
+  const queryClient = useQueryClient();
 
-  async function load(page = 1) {
-    setLoading(true);
-    try {
+  const invoicesQuery = useQuery({
+    queryKey: ["invoices", "list", page, status, search],
+    queryFn: () => {
       const params = new URLSearchParams({ page: String(page), limit: "25" });
       if (status) params.set("status", status);
       if (search.trim()) params.set("search", search.trim());
-      const result = await apiRequest(`/api/invoices?${params}`);
-      setInvoices(result.invoices || []);
-      setPagination(result.pagination);
-      setError("");
-    } catch (requestError) {
-      setError(requestError.message);
-    } finally {
-      setLoading(false);
+      return apiRequest(`/api/invoices?${params}`);
     }
+  });
+
+  const invoiceDetailMutation = useMutation({
+    mutationFn: (id) => apiRequest(`/api/invoices/${id}`),
+    onSuccess: (result) => setSelected(result.invoice),
+    onError: (requestError) => setError(requestError.message)
+  });
+
+  const createMutation = useMutation({
+    mutationFn: (body) => apiRequest("/api/invoices", { method: "POST", body: JSON.stringify(body) }),
+    onSuccess: (result) => {
+      setCreating(false);
+      setForm({ invoiceNumber: "", customerName: "", phoneNumber: "", email: "", dueAt: "", items: [freshItem()] });
+      setToast({ type: "success", message: `Invoice ${result.invoice.invoice_number} created successfully` });
+      setPage(1);
+      queryClient.invalidateQueries({ queryKey: ["invoices"] });
+    },
+    onError: (requestError) => setError(requestError.message)
+  });
+
+  const statusMutation = useMutation({
+    mutationFn: ({ invoiceId, nextStatus }) => apiRequest(`/api/invoices/${invoiceId}/status`, {
+      method: "PATCH",
+      body: JSON.stringify({ status: nextStatus })
+    }),
+    onSuccess: (_result, variables) => {
+      setToast({ type: "info", message: `Invoice status updated to ${variables.nextStatus}` });
+      queryClient.invalidateQueries({ queryKey: ["invoices"] });
+      invoiceDetailMutation.mutate(variables.invoiceId);
+    },
+    onError: (requestError) => setError(requestError.message)
+  });
+
+  const linkMutation = useMutation({
+    mutationFn: (invoice) => apiRequest(`/api/invoices/${invoice.id}/payment-link`, { method: "POST" }),
+    onSuccess: (result, invoice) => {
+      const url = `${window.location.origin}/pay/${result.paymentLink.reference}`;
+      if (navigator.clipboard) navigator.clipboard.writeText(url).catch(() => {});
+      setToast({ type: "success", message: "Invoice payment link created and copied!" });
+      if (selected) invoiceDetailMutation.mutate(invoice.id);
+      queryClient.invalidateQueries({ queryKey: ["invoices"] });
+    },
+    onError: (requestError) => setError(requestError.message)
+  });
+
+  const invoices = invoicesQuery.data?.invoices || [];
+  const pagination = invoicesQuery.data?.pagination || { page: 1, limit: 25, total: 0, pages: 0 };
+  const loading = invoicesQuery.isLoading;
+  const queryError = invoicesQuery.error?.message || "";
+  const busy = createMutation.isPending || linkMutation.isPending || statusMutation.isPending;
+
+  function load(nextPage = 1) {
+    setPage(nextPage);
   }
 
-  useEffect(() => { load(1); }, [status]);
-
-  async function openInvoice(id) {
-    try {
-      const result = await apiRequest(`/api/invoices/${id}`);
-      setSelected(result.invoice);
-    } catch (requestError) {
-      setError(requestError.message);
-    }
+  function openInvoice(id) {
+    invoiceDetailMutation.mutate(id);
   }
 
   function updateItem(index, field, value) {
@@ -56,56 +94,23 @@ export default function InvoicesPage() {
 
   async function createInvoice(event) {
     event.preventDefault();
-    setBusy(true);
     setError("");
-    try {
-      const result = await apiRequest("/api/invoices", {
-        method: "POST",
-        body: JSON.stringify({
-          ...(form.invoiceNumber ? { invoiceNumber: form.invoiceNumber } : {}),
-          customer: { name: form.customerName, phoneNumber: form.phoneNumber, ...(form.email ? { email: form.email } : {}) },
-          items: form.items.map((item) => ({ description: item.description, quantity: Number(item.quantity), unitAmount: Number(item.unitAmount) })),
-          ...(form.dueAt ? { dueAt: new Date(`${form.dueAt}T23:59:00`).toISOString() } : {})
-        })
-      });
-      setCreating(false);
-      setForm({ invoiceNumber: "", customerName: "", phoneNumber: "", email: "", dueAt: "", items: [freshItem()] });
-      setToast({ type: "success", message: `Invoice ${result.invoice.invoice_number} created successfully` });
-      await load(1);
-    } catch (requestError) {
-      setError(requestError.message);
-    } finally {
-      setBusy(false);
-    }
+    createMutation.mutate({
+      ...(form.invoiceNumber ? { invoiceNumber: form.invoiceNumber } : {}),
+      customer: { name: form.customerName, phoneNumber: form.phoneNumber, ...(form.email ? { email: form.email } : {}) },
+      items: form.items.map((item) => ({ description: item.description, quantity: Number(item.quantity), unitAmount: Number(item.unitAmount) })),
+      ...(form.dueAt ? { dueAt: new Date(`${form.dueAt}T23:59:00`).toISOString() } : {})
+    });
   }
 
   async function makePaymentLink(invoice) {
-    setBusy(true);
-    try {
-      const result = await apiRequest(`/api/invoices/${invoice.id}/payment-link`, { method: "POST" });
-      const url = `${window.location.origin}/pay/${result.paymentLink.reference}`;
-      if (navigator.clipboard) {
-        await navigator.clipboard.writeText(url);
-      }
-      setToast({ type: "success", message: `Invoice payment link created and copied to clipboard!` });
-      if (selected) await openInvoice(invoice.id);
-      await load(pagination.page);
-    } catch (requestError) {
-      setError(requestError.message);
-    } finally {
-      setBusy(false);
-    }
+    setError("");
+    linkMutation.mutate(invoice);
   }
 
   async function setInvoiceStatus(invoiceId, nextStatus) {
-    try {
-      await apiRequest(`/api/invoices/${invoiceId}/status`, { method: "PATCH", body: JSON.stringify({ status: nextStatus }) });
-      await openInvoice(invoiceId);
-      await load(pagination.page);
-      setToast({ type: "info", message: `Invoice status updated to ${nextStatus}` });
-    } catch (requestError) {
-      setError(requestError.message);
-    }
+    setError("");
+    statusMutation.mutate({ invoiceId, nextStatus });
   }
 
   function handlePrintInvoice() {
@@ -127,7 +132,7 @@ export default function InvoicesPage() {
           </button>
         }
       />
-      <ErrorNotice message={error} onDismiss={() => setError("")} />
+      <ErrorNotice message={error || queryError} onDismiss={() => setError("")} />
       <section className="surface table-surface">
         <div className="table-toolbar">
           <div className="search-field">
@@ -142,7 +147,7 @@ export default function InvoicesPage() {
           </div>
           <label className="filter-label">
             Status{" "}
-            <select value={status} onChange={(event) => setStatus(event.target.value)}>
+            <select value={status} onChange={(event) => { setStatus(event.target.value); setPage(1); }}>
               <option value="">All statuses</option>
               {["DRAFT", "SENT", "PENDING", "PARTIALLY_PAID", "PAID", "OVERDUE", "CANCELLED"].map((item) => (
                 <option key={item}>{item}</option>
@@ -153,8 +158,8 @@ export default function InvoicesPage() {
 
         {loading ? (
           <SkeletonTable rows={6} cols={6} />
-        ) : error && !invoices.length ? (
-          <ErrorState message={error} onRetry={() => load(1)} />
+        ) : (error || queryError) && !invoices.length ? (
+          <ErrorState message={error || queryError} onRetry={() => invoicesQuery.refetch()} />
         ) : invoices.length ? (
           <>
             <div className="table-scroll">
