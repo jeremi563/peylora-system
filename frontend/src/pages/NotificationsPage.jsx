@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bell, CheckCheck, Eye, Search } from "lucide-react";
 
 import { apiRequest } from "../api.js";
@@ -13,45 +14,47 @@ import {
 } from "../components/ui.jsx";
 
 export default function NotificationsPage() {
-  const [items, setItems] = useState([]);
-  const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
+  const queryClient = useQueryClient();
 
-  async function load() {
-    setLoading(true);
-    try {
-      const result = await apiRequest("/api/notifications?limit=25&unreadOnly=false");
-      setItems(result.notifications || []);
+  const notificationsQuery = useQuery({
+    queryKey: ["notifications", "list"],
+    queryFn: () => apiRequest("/api/notifications?limit=25&unreadOnly=false")
+  });
+
+  const markReadMutation = useMutation({
+    mutationFn: (id) => apiRequest(`/api/notifications/${id}/read`, { method: "PATCH" }),
+    onSuccess: () => {
       setError("");
-    } catch (requestError) {
-      setError(requestError.message);
-    } finally {
-      setLoading(false);
-    }
+      queryClient.invalidateQueries({ queryKey: ["notifications"] });
+    },
+    onError: (requestError) => setError(requestError.message)
+  });
+
+  const markAllMutation = useMutation({
+    mutationFn: () => apiRequest("/api/notifications/read-all", { method: "PATCH" }),
+    onSuccess: () => {
+      setError("");
+      queryClient.invalidateQueries({ queryKey: ["notifications"] });
+    },
+    onError: (requestError) => setError(requestError.message)
+  });
+
+  const items = notificationsQuery.data?.notifications || [];
+  const loading = notificationsQuery.isLoading;
+  const queryError = notificationsQuery.error?.message || "";
+  const busy = markAllMutation.isPending;
+
+  function load() {
+    notificationsQuery.refetch();
   }
 
-  useEffect(() => { load(); }, []);
-
-  async function markRead(id) {
-    try {
-      await apiRequest(`/api/notifications/${id}/read`, { method: "PATCH" });
-      await load();
-    } catch (requestError) {
-      setError(requestError.message);
-    }
+  function markRead(id) {
+    markReadMutation.mutate(id);
   }
 
-  async function markAllRead() {
-    setBusy(true);
-    try {
-      await apiRequest("/api/notifications/read-all", { method: "PATCH" });
-      await load();
-    } catch (requestError) {
-      setError(requestError.message);
-    } finally {
-      setBusy(false);
-    }
+  function markAllRead() {
+    markAllMutation.mutate();
   }
 
   return (
@@ -66,11 +69,11 @@ export default function NotificationsPage() {
           </button>
         }
       />
-      <ErrorNotice message={error} onDismiss={() => setError("")} />
+      <ErrorNotice message={error || queryError} onDismiss={() => setError("")} />
       <section className="surface table-surface">
         {loading ? (
           <SkeletonTable rows={6} cols={4} />
-        ) : error && !items.length ? (
+        ) : (error || queryError) && !items.length ? (
           <ErrorState message={error} onRetry={load} />
         ) : items.length ? (
           <div className="notification-list-panel">
