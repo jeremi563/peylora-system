@@ -38,6 +38,7 @@ Implementation is in progress on `frontend/peylora-transformation`.
 - Payment Request list/detail/create operations now use TanStack Query; pending details poll through Query refetch intervals.
 - Fixed direct root navigation so unauthenticated users load `/home` instead of being sent through the protected workspace to login.
 - Updated 404 return navigation to use the public homepage.
+- Added invoice-derived customer discovery and a customer-credit/oldest-first allocation accounting view using existing accounting APIs.
 - Migrating the dashboard from component-owned loading to TanStack Query.
 
 ## Pending
