@@ -40,6 +40,7 @@ Implementation is in progress on `frontend/peylora-transformation`.
 - Updated 404 return navigation to use the public homepage.
 - Added invoice-derived customer discovery and a customer-credit/oldest-first allocation accounting view using existing accounting APIs.
 - Added a read-only merchant profile section to Settings using the existing protected merchant profile API.
+- Added bank-account registration and original settlement-evidence download to Reconciliation.
 - Migrating the dashboard from component-owned loading to TanStack Query.
 
 ## Pending
