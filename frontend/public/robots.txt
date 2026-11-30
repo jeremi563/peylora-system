@@ -1,0 +1,22 @@
+User-agent: *
+Allow: /home
+Allow: /login
+Allow: /register
+Allow: /forgot-password
+Allow: /pay/
+Disallow: /
+Disallow: /admin
+Disallow: /dashboard
+Disallow: /payments
+Disallow: /transactions
+Disallow: /invoices
+Disallow: /payment-links
+Disallow: /customers
+Disallow: /reconciliation
+Disallow: /analytics
+Disallow: /notifications
+Disallow: /subscription
+Disallow: /settings
+Disallow: /api/
+
+Sitemap: https://peylora-system.vercel.app/sitemap.xml
