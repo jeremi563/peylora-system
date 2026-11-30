@@ -19,7 +19,6 @@ export default function CustomersPage() {
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
   const [toast, setToast] = useState(null);
-  const [selectedCustomer, setSelectedCustomer] = useState(null);
   const [selectedInvoiceId, setSelectedInvoiceId] = useState(null);
   const [allocationAmount, setAllocationAmount] = useState("");
   const queryClient = useQueryClient();
@@ -29,9 +28,10 @@ export default function CustomersPage() {
     queryFn: () => apiRequest("/api/invoices?limit=200")
   });
 
-  const customerDetailMutation = useMutation({
-    mutationFn: async (invoice) => {
-      const detail = await apiRequest(`/api/invoices/${invoice.id}`);
+  const customerDetailQuery = useQuery({
+    queryKey: ["customers", "accounting-detail", selectedInvoiceId],
+    queryFn: async () => {
+      const detail = await apiRequest(`/api/invoices/${selectedInvoiceId}`);
       const customerId = detail.invoice?.customer?.id;
       if (!customerId) throw new Error("This invoice has no reliable customer accounting record.");
       const accounting = await apiRequest(`/api/customers/${customerId}/accounting`);
@@ -40,12 +40,7 @@ export default function CustomersPage() {
         accounting: accounting.accounting
       };
     },
-    onSuccess: (result) => {
-      setSelectedInvoiceId(result.invoice.id);
-      setSelectedCustomer(result);
-      setError("");
-    },
-    onError: (requestError) => setError(requestError.message)
+    enabled: Boolean(selectedInvoiceId)
   });
 
   const oldestAllocationMutation = useMutation({
@@ -57,15 +52,15 @@ export default function CustomersPage() {
         body: JSON.stringify({ amount })
       }
     ),
-    onSuccess: () => {
+    onSuccess: async () => {
       setAllocationAmount("");
       setToast({ type: "success", message: "Available customer credit allocated to oldest eligible invoices." });
-      queryClient.invalidateQueries({ queryKey: ["customers"] });
-      if (selectedInvoiceId) customerDetailMutation.mutate({ id: selectedInvoiceId });
+      await queryClient.invalidateQueries({ queryKey: ["customers"] });
     },
     onError: (requestError) => setError(requestError.message)
   });
 
+  const selectedCustomer = customerDetailQuery.data || null;
   const map = new Map();
   for (const invoice of invoicesQuery.data?.invoices || []) {
     const name = invoice.customer_name || "Unidentified customer";
@@ -89,9 +84,11 @@ export default function CustomersPage() {
   );
   const loading = invoicesQuery.isLoading;
   const queryError = invoicesQuery.error?.message || "";
+  const detailError = customerDetailQuery.error?.message || "";
 
   function openCustomer(invoice) {
-    customerDetailMutation.mutate(invoice);
+    setError("");
+    setSelectedInvoiceId(invoice.id);
   }
 
   function allocateOldest() {
@@ -110,7 +107,13 @@ export default function CustomersPage() {
         title="Customers"
         description="Review the customers recorded through your merchant invoices and payment flows."
       />
-      <ErrorNotice message={error || queryError} onDismiss={() => setError("")} />
+      <ErrorNotice
+        message={error || detailError || queryError}
+        onDismiss={() => {
+          setError("");
+          customerDetailQuery.reset();
+        }}
+      />
       <section className="surface table-surface">
         <div className="table-toolbar">
           <div className="search-field">
@@ -167,7 +170,6 @@ export default function CustomersPage() {
           title={selectedCustomer.accounting.customerName || "Customer accounting"}
           wide
           onClose={() => {
-            setSelectedCustomer(null);
             setSelectedInvoiceId(null);
             setAllocationAmount("");
           }}
