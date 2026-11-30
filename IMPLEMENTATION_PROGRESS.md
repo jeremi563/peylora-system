@@ -2,10 +2,11 @@
 
 ## Status
 
-PRs #70-#75 have been merged, covering reconciliation evidence controls,
+PRs #70-#76 have been merged, covering reconciliation evidence controls,
 responsive workspace navigation, authentication and visual-system polish,
-Admin and Customer query-state migrations, and Transactions query state.
-Current work is on `frontend/protected-route-viewports`.
+Admin and Customer query-state migrations, Transactions query state, and
+protected-route viewport coverage. Current work is on
+`frontend/provider-transaction-history`.
 
 ## Completed
 
@@ -41,13 +42,13 @@ Current work is on `frontend/protected-route-viewports`.
 
 ## Current work
 
-- Draft PR #76 adds protected-route viewport checks and is awaiting review.
+- Draft PR #77 adds a separate Provider Transaction history view, using a provisional API contract and preserving the Payment Request view.
 
 ## Pending
 
-- Add Provider Transaction history only after the merchant-scoped collection API in issue #59 is implemented.
+- Integrate Provider Transaction history after the merchant-scoped collection API in issue #59 is implemented.
+- Add the Admin-wide settlement exception queue and append-only resolution history UI; backend support is needed for listing and superseding decisions.
 - Review remaining high-churn merchant pages for server-state migrations supported by their current contracts.
-- Confirm which settlement exception resolution workflows are available to merchants versus operators before implementing the UI.
 - Continue preparing focused, reviewable pull requests with verification evidence.
 
 ## Verification
@@ -55,9 +56,9 @@ Current work is on `frontend/protected-route-viewports`.
 - `npm --prefix frontend run build`: passing on Vite 8.4.0.
 - `npm audit --prefix frontend --omit=dev`: 0 runtime vulnerabilities.
 - Browser verification passed for the rebuilt homepage and login at 390px and 375px; no horizontal overflow or console errors were observed.
-- `npm --prefix frontend run test:e2e`: passing (21 public/authenticated browser tests).
+- `npm --prefix frontend run test:e2e`: passing (22 public/authenticated browser tests).
 - `npm --prefix frontend test`: passing (seven tests).
-- `npm --prefix frontend run build`: passing after the protected-route viewport coverage.
+- `npm --prefix frontend run build`: passing after the Provider Transaction history UI.
 - Protected-route viewport browser checks: passing across 12 routes and 10 widths (320-1920px).
 - Lighthouse accessibility audits score 100 for both login and registration pages; their unrelated SEO/agentic discovery failures are unchanged.
 - Mobile workspace navigation passes at 320, 375, 390, 768, 900, 901 and 1024px; opening the drawer, Escape dismissal, focus return and resizing to desktop are verified.
@@ -67,6 +68,7 @@ Current work is on `frontend/protected-route-viewports`.
 ## Known issues
 
 - No Provider Transaction collection endpoint was found during source inspection; Transactions may require a backend issue or contract completion.
+- Settlement exception resolution currently lacks an Admin-wide list endpoint and does not support append-only superseding decisions.
 - Team/workspace invitation APIs were not found; Team screens must remain informational or unimplemented.
 - Invoice status precedence for overdue versus partially paid is still unresolved in domain documentation.
 - Existing `sessionStorage` token handling needs threat-model and browser verification.
