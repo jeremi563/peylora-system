@@ -91,9 +91,17 @@ A movement of money into a Merchant bank account, identified by bank/deposit evi
 An original merchant-authorised source and its parsed representation used to investigate settlement. It preserves provider, settlement and bank values without silently replacing or overwriting earlier evidence.
 
 ## Settlement Match
+
 A merchant-scoped association between settlement evidence and a Provider Transaction, settlement batch or bank deposit.
 
+## Reconciliation Exception
+
+A record of missing, ambiguous, conflicting or incomplete evidence found while comparing settlement evidence with Provider Transactions, settlement batches or bank deposits. It highlights a discrepancy without changing the underlying evidence or financial records.
+
+An evidence-based resolution is an auditable decision about the exception, not a financial correction. A later decision may supersede an earlier one without erasing it.
+
 ## Reconciliation Run
+
 A repeatable reconciliation execution that creates live or historical matching and exception results. A completed run may publish an immutable snapshot without changing the financial ledger.
 
 ## Reconciliation

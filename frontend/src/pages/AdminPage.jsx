@@ -4,7 +4,7 @@ import { AlertTriangle, RotateCw, ShieldCheck } from "lucide-react";
 
 import { apiRequest } from "../api.js";
 import { useAuth } from "../state/auth.jsx";
-import { EmptyState, ErrorNotice, Modal, PageHeading, SkeletonTable, StatusBadge, formatDate } from "../components/ui.jsx";
+import { EmptyState, ErrorNotice, ErrorState, Modal, PageHeading, SkeletonTable, StatusBadge, formatDate } from "../components/ui.jsx";
 
 export default function AdminPage() {
   const { user } = useAuth();
@@ -14,6 +14,12 @@ export default function AdminPage() {
   const [retryReason, setRetryReason] = useState("");
   const [retryEvidence, setRetryEvidence] = useState("");
   const [dismissedError, setDismissedError] = useState("");
+  const [exceptionStatus, setExceptionStatus] = useState("OPEN");
+  const [exceptionPage, setExceptionPage] = useState(1);
+  const [resolvingException, setResolvingException] = useState(null);
+  const [resolution, setResolution] = useState("RESOLVED");
+  const [resolutionReason, setResolutionReason] = useState("");
+  const [resolutionEvidence, setResolutionEvidence] = useState("");
 
   const webhookQuery = useQuery({
     queryKey: ["admin", "webhook-events", 10],
@@ -36,6 +42,13 @@ export default function AdminPage() {
     queryFn: () => apiRequest("/api/admin/operations"),
     enabled: isAdmin
   });
+  const settlementExceptionsQuery = useQuery({
+    queryKey: ["admin", "settlement-exceptions", exceptionStatus, exceptionPage],
+    queryFn: () => apiRequest(
+      `/api/admin/settlement-exceptions?status=${exceptionStatus}&page=${exceptionPage}&limit=10`
+    ),
+    enabled: isAdmin
+  });
 
   const retryMutation = useMutation({
     mutationFn: ({ eventId, reason, supportingEvidence }) => apiRequest(
@@ -52,6 +65,26 @@ export default function AdminPage() {
       await queryClient.invalidateQueries({ queryKey: ["admin"] });
     }
   });
+  const resolutionMutation = useMutation({
+    mutationFn: ({ exception, resolution: decision, reason, supportingEvidence }) => apiRequest(
+      `/api/admin/settlement-exceptions/${exception.id}/resolve`,
+      {
+        method: "POST",
+        body: JSON.stringify({
+          merchantId: exception.merchantId,
+          resolution: decision,
+          reason,
+          supportingEvidence
+        })
+      }
+    ),
+    onSuccess: async () => {
+      setResolvingException(null);
+      setResolutionReason("");
+      setResolutionEvidence("");
+      await queryClient.invalidateQueries({ queryKey: ["admin"] });
+    }
+  });
 
   async function retryWebhook(event) {
     event.preventDefault();
@@ -63,11 +96,29 @@ export default function AdminPage() {
     });
   }
 
+  function recordResolution(event) {
+    event.preventDefault();
+    if (!resolvingException || resolutionReason.trim().length < 8 || resolutionEvidence.trim().length < 1) return;
+    resolutionMutation.mutate({
+      exception: resolvingException,
+      resolution,
+      reason: resolutionReason.trim(),
+      supportingEvidence: resolutionEvidence.trim()
+    });
+  }
+
   const webhooks = webhookQuery.data || [];
   const auditLogs = auditQuery.data || [];
+  const settlementExceptions = settlementExceptionsQuery.data?.exceptions || [];
+  const exceptionPagination = settlementExceptionsQuery.data?.pagination || {
+    page: exceptionPage,
+    pages: 1,
+    total: settlementExceptions.length
+  };
   const operations = operationsQuery.data?.operations || null;
   const loading = webhookQuery.isLoading || auditQuery.isLoading || operationsQuery.isLoading;
   const requestError = retryMutation.error?.message
+    || resolutionMutation.error?.message
     || webhookQuery.error?.message
     || auditQuery.error?.message
     || operationsQuery.error?.message
@@ -105,6 +156,127 @@ export default function AdminPage() {
           setDismissedError(requestError);
         }}
       />
+
+      <section className="surface table-surface settlement-exceptions" aria-label="Settlement exception queue">
+        <div className="table-toolbar">
+          <div className="settings-title" style={{ padding: 0, border: 0 }}>
+            <div className="metric-icon metric-red"><AlertTriangle size={18} /></div>
+            <div>
+              <h3 style={{ margin: 0 }}>Settlement exceptions</h3>
+              <small>Admin-wide reconciliation review and decision history</small>
+            </div>
+          </div>
+          <label className="filter-label">
+            Status
+            <select
+              aria-label="Exception status"
+              value={exceptionStatus}
+              onChange={(event) => {
+                setExceptionStatus(event.target.value);
+                setExceptionPage(1);
+              }}
+            >
+              <option value="OPEN">OPEN</option>
+              <option value="RESOLVED">RESOLVED</option>
+              <option value="DISMISSED">DISMISSED</option>
+              <option value="ALL">All statuses</option>
+            </select>
+          </label>
+        </div>
+        <div className="settlement-record-only-note" role="note">
+          Decisions are record-only. They do not create or fabricate Provider Transactions, change provider outcomes or settlement evidence, alter allocations or Customer Credit, or modify any other financial records. The expected append-only history API is provisional: the current backend resolve handler overwrites one decision, so revisions require backend support before they can be safely recorded.
+        </div>
+        {settlementExceptionsQuery.isLoading ? (
+          <SkeletonTable rows={3} cols={4} />
+        ) : settlementExceptionsQuery.error ? (
+          <ErrorState
+            title="Admin-wide exception queue unavailable"
+            message={`The provisional GET /api/admin/settlement-exceptions collection is unavailable. No merchant-only fallback is used. ${settlementExceptionsQuery.error.message}`}
+            onRetry={() => settlementExceptionsQuery.refetch()}
+          />
+        ) : settlementExceptions.length ? (
+          <>
+            <div className="settlement-exception-list">
+              {settlementExceptions.map((exception) => (
+                <article className="settlement-exception" key={exception.id}>
+                  <div className="settlement-exception-heading">
+                    <div>
+                      <strong>{exception.merchantName || "Merchant"}</strong>
+                      <small>Merchant ID: {exception.merchantId || "—"}</small>
+                    </div>
+                    <div className="settlement-exception-badges">
+                      <StatusBadge status={exception.type || "UNKNOWN"} />
+                      <StatusBadge status={exception.status || "OPEN"} />
+                    </div>
+                  </div>
+                  <dl className="settlement-exception-details">
+                    <div><dt>Exception</dt><dd>{exception.details || "Settlement reconciliation exception"}</dd></div>
+                    <div><dt>Evidence</dt><dd>{exception.evidenceDetails || "No evidence details supplied."}</dd></div>
+                    <div><dt>Conflict</dt><dd>{exception.conflictDetails || "No conflict details supplied."}</dd></div>
+                    <div><dt>Reported</dt><dd>{formatDate(exception.createdAt)}</dd></div>
+                  </dl>
+                  <div className="settlement-resolution-history">
+                    <h4>Resolution history</h4>
+                    {exception.resolutionHistory?.length ? exception.resolutionHistory.map((entry) => (
+                      <div className="settlement-resolution-entry" key={entry.id}>
+                        <div>
+                          <StatusBadge status={entry.resolution} />
+                          <strong>{entry.actorName || entry.actor?.name || entry.actor?.email || "Admin"}</strong>
+                          <time>{formatDecisionTime(entry.createdAt || entry.decidedAt)}</time>
+                        </div>
+                        <p><b>Reason:</b> {entry.reason}</p>
+                        <p><b>Supporting evidence:</b> {entry.supportingEvidence}</p>
+                      </div>
+                    )) : (
+                      <p className="settlement-no-history">No decisions recorded.</p>
+                    )}
+                  </div>
+                  <div className="settlement-exception-actions">
+                    <button
+                      className="button button-subtle"
+                      type="button"
+                      onClick={() => {
+                        resolutionMutation.reset();
+                        setResolution("RESOLVED");
+                        setResolutionReason("");
+                        setResolutionEvidence("");
+                        setResolvingException(exception);
+                      }}
+                    >
+                      {exception.resolutionHistory?.length ? "Record superseding decision" : "Record decision"}
+                    </button>
+                  </div>
+                </article>
+              ))}
+            </div>
+            <div className="table-pagination">
+              <span>{exceptionPagination.total ?? settlementExceptions.length} exception{exceptionPagination.total === 1 ? "" : "s"}</span>
+              <div>
+                <button
+                  className="icon-button"
+                  type="button"
+                  aria-label="Previous exception page"
+                  disabled={(exceptionPagination.page || exceptionPage) <= 1}
+                  onClick={() => setExceptionPage((exceptionPagination.page || exceptionPage) - 1)}
+                >‹</button>
+                <span>Page {exceptionPagination.page || exceptionPage} of {Math.max(1, exceptionPagination.pages || 1)}</span>
+                <button
+                  className="icon-button"
+                  type="button"
+                  aria-label="Next exception page"
+                  disabled={(exceptionPagination.page || exceptionPage) >= (exceptionPagination.pages || 1)}
+                  onClick={() => setExceptionPage((exceptionPagination.page || exceptionPage) + 1)}
+                >›</button>
+              </div>
+            </div>
+          </>
+        ) : (
+          <EmptyState
+            title={`No ${exceptionStatus === "ALL" ? "" : `${exceptionStatus.toLowerCase()} `}settlement exceptions`}
+            description="Exceptions from merchant settlement reconciliation will appear here."
+          />
+        )}
+      </section>
 
       {loading ? (
         <SkeletonTable rows={6} cols={5} />
@@ -253,6 +425,68 @@ export default function AdminPage() {
           </form>
         </Modal>
       )}
+      {resolvingException && (
+        <Modal
+          title={resolutionMutation.isSuccess ? "Decision recorded" : "Record settlement decision"}
+          onClose={() => !resolutionMutation.isPending && setResolvingException(null)}
+          wide
+        >
+          <form className="stack-form" onSubmit={recordResolution}>
+            <div className="form-note">
+              A RESOLVED decision means evidence shows the discrepancy was addressed. DISMISSED means it was non-actionable or a false positive. A later decision supersedes the current status without replacing prior history when the provisional append-only API is available.
+            </div>
+            {resolutionMutation.error && <ErrorNotice message={resolutionMutation.error.message} />}
+            <label>
+              Decision
+              <select value={resolution} onChange={(event) => setResolution(event.target.value)} disabled={resolutionMutation.isPending}>
+                <option value="RESOLVED">RESOLVED — discrepancy addressed</option>
+                <option value="DISMISSED">DISMISSED — non-actionable / false positive</option>
+              </select>
+            </label>
+            <label>
+              Reason <small>Required · 8–1000 characters</small>
+              <textarea
+                required
+                minLength="8"
+                maxLength="1000"
+                value={resolutionReason}
+                onChange={(event) => setResolutionReason(event.target.value)}
+                disabled={resolutionMutation.isPending}
+                placeholder="Explain the basis for this decision"
+              />
+            </label>
+            <label>
+              Supporting evidence <small>Required · 1–4000 characters; text or reference only, no uploads</small>
+              <textarea
+                required
+                minLength="1"
+                maxLength="4000"
+                value={resolutionEvidence}
+                onChange={(event) => setResolutionEvidence(event.target.value)}
+                disabled={resolutionMutation.isPending}
+                placeholder="Describe or reference evidence supporting the decision"
+              />
+            </label>
+            <div className="modal-actions">
+              <button className="button button-subtle" type="button" disabled={resolutionMutation.isPending} onClick={() => setResolvingException(null)}>
+                Cancel
+              </button>
+              <button
+                className="button button-primary"
+                type="submit"
+                disabled={resolutionMutation.isPending || resolutionReason.trim().length < 8 || resolutionReason.length > 1000 || resolutionEvidence.trim().length < 1 || resolutionEvidence.length > 4000}
+              >
+                {resolutionMutation.isPending ? "Recording…" : "Record decision"}
+              </button>
+            </div>
+          </form>
+        </Modal>
+      )}
     </div>
   );
+}
+
+function formatDecisionTime(value) {
+  if (!value) return "Time unavailable";
+  return new Intl.DateTimeFormat("en-KE", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
 }

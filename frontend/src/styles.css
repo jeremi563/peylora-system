@@ -315,6 +315,31 @@ h1, h2, h3, strong { font-family: "Manrope", sans-serif; }
 .stack-form input, .stack-form select { width: 100%; height: 37px; padding: 0 10px; border: 1px solid #e6e4db; border-radius: 5px; color: #2d3032; background: white; font-size: 11px; }
 .stack-form input::placeholder, .auth-form input::placeholder { color: #6b6d66; }
 .form-note { padding: 10px 11px; border-left: 3px solid #d4a363; color: #6d6f68; background: #fff9ef; font-size: 10px; line-height: 1.5; }
+.settlement-record-only-note { padding: 11px 16px; border-bottom: 1px solid var(--line); color: #76552d; background: #fff9ef; font-size: 10px; line-height: 1.55; }
+.settlement-exception-list { display: flex; flex-direction: column; }
+.settlement-exception { padding: 17px; border-bottom: 1px solid var(--line); }
+.settlement-exception:last-child { border-bottom: 0; }
+.settlement-exception-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.settlement-exception-heading > div:first-child { display: flex; flex-direction: column; gap: 4px; }
+.settlement-exception-heading strong { color: #303234; font-size: 12px; }
+.settlement-exception-heading small { color: var(--muted); font-size: 9px; }
+.settlement-exception-badges { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.settlement-exception-details { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 20px; margin: 15px 0; }
+.settlement-exception-details > div { min-width: 0; }
+.settlement-exception-details dt { margin-bottom: 4px; color: var(--muted); font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; }
+.settlement-exception-details dd { margin: 0; color: #4b4d4d; font-size: 10px; line-height: 1.5; overflow-wrap: anywhere; }
+.settlement-resolution-history { padding-top: 11px; border-top: 1px solid #f0efe8; }
+.settlement-resolution-history h4 { margin: 0 0 8px; color: #65675f; font: 700 9px "Manrope", sans-serif; text-transform: uppercase; letter-spacing: .7px; }
+.settlement-resolution-entry { padding: 9px 10px; border: 1px solid #efeee7; border-radius: 6px; background: #fbfaf7; }
+.settlement-resolution-entry + .settlement-resolution-entry { margin-top: 7px; }
+.settlement-resolution-entry > div { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.settlement-resolution-entry > div strong { color: #444644; font-size: 10px; }
+.settlement-resolution-entry time { color: var(--muted); font-size: 9px; }
+.settlement-resolution-entry p { margin: 7px 0 0; color: #5f615c; font-size: 10px; line-height: 1.45; overflow-wrap: anywhere; }
+.settlement-no-history { margin: 0; color: var(--muted); font-size: 10px; }
+.settlement-exception-actions { display: flex; justify-content: flex-end; margin-top: 12px; }
+.stack-form textarea { width: 100%; min-height: 82px; padding: 9px 10px; border: 1px solid #e6e4db; border-radius: 5px; color: #2d3032; background: white; font-size: 11px; resize: vertical; }
+.stack-form textarea:focus-visible { outline: 3px solid rgba(138, 148, 80, .65); outline-offset: 2px; }
 .modal-actions { margin-top: 5px; display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
 .modal-actions-spread { justify-content: space-between; flex-wrap: wrap; }
 .modal-actions-spread > div { display: flex; gap: 7px; flex-wrap: wrap; }
