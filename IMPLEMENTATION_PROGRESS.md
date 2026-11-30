@@ -40,7 +40,7 @@ merged. Current work is on `frontend/transactions-query-state`.
 
 ## Current work
 
-- Prepare a focused reviewable PR for the Transactions page query-state migration.
+- Draft PR #75 contains the Transactions page query-state migration and is awaiting review.
 
 ## Pending
 
