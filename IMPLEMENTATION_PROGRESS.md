@@ -2,7 +2,9 @@
 
 ## Status
 
-Implementation is in progress on `frontend/peylora-transformation`.
+Implementation is in progress on `frontend/responsive-workspace-navigation`.
+PR #70, which adds bank-account registration and original settlement-evidence
+downloads, has been merged.
 
 ## Completed
 
@@ -24,46 +26,32 @@ Implementation is in progress on `frontend/peylora-transformation`.
 - Added accessible modal focus containment and Escape handling.
 - Added Playwright public-route coverage and separated it from Vitest collection.
 - Opened GitHub issue #59 for the missing merchant Provider Transaction collection endpoint.
+- Verified PR #70's download and bank-account registration paths and request fields against the existing merchant-authorized routes and validators.
+- Added mobile workspace navigation keyboard handling, focus containment/restoration and responsive viewport coverage (current branch; awaiting review).
 
 ## Current work
 
-- Completing responsive and brand usage across authentication, developer and public payment pages.
-- Migrating server-state loading to TanStack Query.
-- Completing browser verification for authenticated merchant and operator routes.
-- Dashboard server-state loading is now handled by TanStack Query.
-- Analytics dashboard reads and report downloads now use TanStack Query state primitives.
-- Notifications reads and read-state mutations now use TanStack Query.
-- Invoice list/detail/create/status/payment-link operations now use TanStack Query mutations and cache invalidation.
-- Payment Link list/create/deactivate operations now use TanStack Query mutations and cache invalidation.
-- Payment Request list/detail/create operations now use TanStack Query; pending details poll through Query refetch intervals.
-- Fixed direct root navigation so unauthenticated users load `/home` instead of being sent through the protected workspace to login.
-- Updated 404 return navigation to use the public homepage.
-- Added invoice-derived customer discovery and a customer-credit/oldest-first allocation accounting view using existing accounting APIs.
-- Added a read-only merchant profile section to Settings using the existing protected merchant profile API.
-- Added bank-account registration and original settlement-evidence download to Reconciliation.
-- Migrating the dashboard from component-owned loading to TanStack Query.
+- The mobile workspace navigation branch is implemented and browser-tested; prepare a focused PR after final review of the diff.
+- Continue choosing frontend work only where existing backend contracts support it.
 
 ## Pending
 
-- Fix and test responsive navigation and all protected route shells.
-- Correct Transactions to represent actual Provider Transactions/Payment Attempts contracts.
-- Complete TanStack Query migration for high-churn merchant pages.
-- Add customer credit and allocation views where the backend supports them.
-- Complete settlement exception resolution interfaces for the role that can resolve them.
-- Add authenticated component/browser tests using isolated approved test credentials or fixtures.
-- Run axe-core accessibility checks.
-- Run Playwright at 320, 375, 390, 768, 1024, 1280, 1440 and 1920 widths.
-- Prepare focused pull requests and implementation evidence.
+- Add Provider Transaction history only after the merchant-scoped collection API in issue #59 is implemented.
+- Review remaining high-churn merchant pages for server-state migrations supported by their current contracts.
+- Confirm which settlement exception resolution workflows are available to merchants versus operators before implementing the UI.
+- Expand authenticated browser coverage to the remaining protected routes; the current mobile-navigation test uses isolated browser storage and mocked API responses.
+- Run axe-core accessibility checks and the complete 320, 375, 390, 768, 1024, 1280, 1440 and 1920 viewport suite.
+- Continue preparing focused, reviewable pull requests with verification evidence.
 
 ## Verification
 
 - `npm --prefix frontend run build`: passing on Vite 8.4.0.
 - `npm audit --prefix frontend --omit=dev`: 0 runtime vulnerabilities.
 - Browser verification passed for the rebuilt homepage and login at 390px and 375px; no horizontal overflow or console errors were observed.
-- Playwright public-route tests pass.
-- Vitest component tests pass.
-- Production build passes.
-- npm audit reports zero vulnerabilities.
+- `npm --prefix frontend run test:e2e`: passing (three public-route tests and a mocked-authenticated workspace navigation test).
+- `npm --prefix frontend test`: passing (two tests).
+- Mobile workspace navigation passes at 320, 375, 390, 768, 900, 901 and 1024px; opening the drawer, Escape dismissal, focus return and resizing to desktop are verified.
+- Authenticated live-backend workflows remain untested because approved credentials are unavailable.
 
 ## Known issues
 

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import {
   Activity,
@@ -113,6 +113,9 @@ export default function AppShell() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [apiHealthy, setApiHealthy] = useState(true);
+  const menuButtonRef = useRef(null);
+  const closeButtonRef = useRef(null);
+  const drawerRef = useRef(null);
   const title = pageNames[location.pathname] || "Merchant workspace";
   const initials = (user?.name || user?.email || "M").split(/[\s@]/).filter(Boolean).slice(0, 2).map((part) => part[0].toUpperCase()).join("");
   const adminNavigation = user?.role === "ADMIN" ? [{ label: "Admin", to: "/admin", icon: ShieldCheck }] : [];
@@ -130,8 +133,66 @@ export default function AppShell() {
     setProfileOpen(false);
   }, [location.pathname]);
 
+  useEffect(() => {
+    function closeDrawerOnDesktopResize() {
+      if (window.innerWidth > 900) setMobileOpen(false);
+    }
+
+    window.addEventListener("resize", closeDrawerOnDesktopResize);
+    return () => window.removeEventListener("resize", closeDrawerOnDesktopResize);
+  }, []);
+
+  useEffect(() => {
+    if (!mobileOpen) return undefined;
+
+    const focusableElements = () => Array.from(
+      drawerRef.current?.querySelectorAll('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])') || []
+    );
+
+    closeButtonRef.current?.focus();
+
+    function handleKeyDown(event) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setMobileOpen(false);
+        return;
+      }
+
+      if (event.key !== "Tab") return;
+      const focusable = focusableElements();
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+
+      if (!first || !last) return;
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
+
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+      if (window.innerWidth <= 900) {
+        menuButtonRef.current?.focus();
+      } else {
+        drawerRef.current?.querySelector(".primary-nav a")?.focus();
+      }
+    };
+  }, [mobileOpen]);
+
   const sidebar = (
-    <aside className="sidebar">
+    <aside
+      id="workspace-navigation"
+      className="sidebar"
+      role={mobileOpen ? "dialog" : undefined}
+      aria-label={mobileOpen ? "Main navigation" : undefined}
+      aria-modal={mobileOpen ? "true" : undefined}
+    >
+      <button ref={closeButtonRef} className="mobile-close icon-button" type="button" onClick={() => setMobileOpen(false)} aria-label="Close menu"><X size={18} /></button>
       <div className="brand-lockup">
         <img src="/brand/peylora-primary-dark.svg" alt="Peylora" />
       </div>
@@ -158,14 +219,13 @@ export default function AppShell() {
   return (
     <div className="app-frame">
       {mobileOpen && <button className="mobile-scrim" type="button" aria-label="Close navigation" onClick={() => setMobileOpen(false)} />}
-      <div className={`sidebar-host ${mobileOpen ? "open" : ""}`}>
+      <div ref={drawerRef} className={`sidebar-host ${mobileOpen ? "open" : ""}`}>
         {sidebar}
-        <button className="mobile-close icon-button" type="button" onClick={() => setMobileOpen(false)} aria-label="Close menu"><X size={18} /></button>
       </div>
-      <div className="main-column">
+      <div className="main-column" inert={mobileOpen}>
         <header className="topbar">
           <div className="topbar-title">
-            <button className="mobile-menu icon-button" type="button" onClick={() => setMobileOpen(true)} aria-label="Open menu"><Menu size={19} /></button>
+            <button ref={menuButtonRef} className="mobile-menu icon-button" type="button" aria-controls="workspace-navigation" aria-expanded={mobileOpen} onClick={() => setMobileOpen(true)} aria-label="Open menu"><Menu size={19} /></button>
             <div><span className="breadcrumb">Merchant workspace <span>/</span></span><h1>{title}</h1></div>
           </div>
           <div className="topbar-actions">
