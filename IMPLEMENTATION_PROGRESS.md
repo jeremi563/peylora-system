@@ -34,6 +34,7 @@ Implementation is in progress on `frontend/peylora-transformation`.
 - Analytics dashboard reads and report downloads now use TanStack Query state primitives.
 - Notifications reads and read-state mutations now use TanStack Query.
 - Invoice list/detail/create/status/payment-link operations now use TanStack Query mutations and cache invalidation.
+- Payment Link list/create/deactivate operations now use TanStack Query mutations and cache invalidation.
 - Migrating the dashboard from component-owned loading to TanStack Query.
 
 ## Pending

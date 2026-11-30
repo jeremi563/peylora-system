@@ -1,57 +1,67 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Copy, ExternalLink, Link2, Plus, Power } from "lucide-react";
 
 import { apiRequest } from "../api.js";
 import { EmptyState, ErrorNotice, ErrorState, formatDate, formatKes, Modal, PageHeading, SkeletonTable, StatusBadge, Toast } from "../components/ui.jsx";
 
 export default function LinksPage() {
-  const [links, setLinks] = useState([]);
-  const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [modal, setModal] = useState(false);
-  const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState("");
   const [toast, setToast] = useState(null);
   const [form, setForm] = useState({ description: "", amount: "", expiresAt: "", useMode: "REUSABLE" });
+  const queryClient = useQueryClient();
 
-  async function load() {
-    setLoading(true);
-    try {
-      const result = await apiRequest("/api/payment-links");
-      setLinks(result.paymentLinks || []);
-      setError("");
-    } catch (requestError) {
-      setError(requestError.message);
-    } finally {
-      setLoading(false);
-    }
-  }
+  const linksQuery = useQuery({
+    queryKey: ["payment-links", "list"],
+    queryFn: () => apiRequest("/api/payment-links")
+  });
 
-  useEffect(() => { load(); }, []);
-
-  async function createLink(event) {
-    event.preventDefault();
-    setBusy(true);
-    try {
-      const result = await apiRequest("/api/payment-links", {
-        method: "POST",
-        body: JSON.stringify({
-          description: form.description,
-          amount: Number(form.amount),
-          ...(form.expiresAt ? { expiresAt: new Date(`${form.expiresAt}T23:59:00`).toISOString() } : {}),
-          useMode: form.useMode
-        })
-      });
+  const createMutation = useMutation({
+    mutationFn: (body) => apiRequest("/api/payment-links", {
+      method: "POST",
+      body: JSON.stringify(body)
+    }),
+    onSuccess: (result) => {
       setModal(false);
       setForm({ description: "", amount: "", expiresAt: "", useMode: "REUSABLE" });
       setToast({ type: "success", message: "Payment link created and copied!" });
-      await load();
-      await copyLink(result.paymentLink.reference);
-    } catch (requestError) {
-      setError(requestError.message);
-    } finally {
-      setBusy(false);
-    }
+      setError("");
+      queryClient.invalidateQueries({ queryKey: ["payment-links"] });
+      copyLink(result.paymentLink.reference);
+    },
+    onError: (requestError) => setError(requestError.message)
+  });
+
+  const deactivateMutation = useMutation({
+    mutationFn: (link) => apiRequest(`/api/payment-links/${link.id}`, { method: "DELETE" }),
+    onSuccess: () => {
+      setToast({ type: "info", message: "Payment link deactivated" });
+      setError("");
+      queryClient.invalidateQueries({ queryKey: ["payment-links"] });
+    },
+    onError: (requestError) => setError(requestError.message)
+  });
+
+  const links = linksQuery.data?.paymentLinks || [];
+  const loading = linksQuery.isLoading;
+  const queryError = linksQuery.error?.message || "";
+  const busy = createMutation.isPending;
+
+  function load() {
+    linksQuery.refetch();
+  }
+
+  function createLink(event) {
+    event.preventDefault();
+    setError("");
+    createMutation.mutate({
+      description: form.description,
+      amount: Number(form.amount),
+      ...(form.expiresAt ? { expiresAt: new Date(`${form.expiresAt}T23:59:00`).toISOString() } : {}),
+      useMode: form.useMode
+    });
   }
 
   async function copyLink(reference) {
@@ -66,14 +76,9 @@ export default function LinksPage() {
     }
   }
 
-  async function deactivate(link) {
-    try {
-      await apiRequest(`/api/payment-links/${link.id}`, { method: "DELETE" });
-      setToast({ type: "info", message: "Payment link deactivated" });
-      await load();
-    } catch (requestError) {
-      setError(requestError.message);
-    }
+  function deactivate(link) {
+    setError("");
+    deactivateMutation.mutate(link);
   }
 
   return (
@@ -89,11 +94,11 @@ export default function LinksPage() {
           </button>
         }
       />
-      <ErrorNotice message={error} onDismiss={() => setError("")} />
+      <ErrorNotice message={error || queryError} onDismiss={() => setError("")} />
       <section className="surface table-surface">
         {loading ? (
           <SkeletonTable rows={5} cols={7} />
-        ) : error && !links.length ? (
+        ) : (error || queryError) && !links.length ? (
           <ErrorState message={error} onRetry={load} />
         ) : links.length ? (
           <div className="table-scroll">
