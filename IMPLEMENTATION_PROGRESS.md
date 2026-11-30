@@ -2,10 +2,10 @@
 
 ## Status
 
-PR #72 (authentication and visual-system polish), PR #71 (responsive workspace
-navigation), PR #70 (reconciliation evidence controls), PR #73 (Admin console
-query-state migration), and PR #74 (Customer accounting query-state) have been
-merged. Current work is on `frontend/transactions-query-state`.
+PRs #70-#75 have been merged, covering reconciliation evidence controls,
+responsive workspace navigation, authentication and visual-system polish,
+Admin and Customer query-state migrations, and Transactions query state.
+Current work is on `frontend/protected-route-viewports`.
 
 ## Completed
 
@@ -37,18 +37,17 @@ merged. Current work is on `frontend/transactions-query-state`.
 - Added unit and browser coverage for customer accounting refresh after allocation.
 - Migrated Transactions filtering, pagination and export progress to shared TanStack Query state while retaining the explicit Payment Request fallback for unavailable Provider Transaction history.
 - Added unit and browser coverage for filtering, pagination, retry and CSV export.
+- Added authenticated browser viewport coverage for all 12 protected workspace routes at widths from 320px to 1920px.
 
 ## Current work
 
-- Draft PR #75 contains the Transactions page query-state migration and is awaiting review.
+- Protected-route viewport checks pass; preparing a focused draft PR.
 
 ## Pending
 
 - Add Provider Transaction history only after the merchant-scoped collection API in issue #59 is implemented.
 - Review remaining high-churn merchant pages for server-state migrations supported by their current contracts.
 - Confirm which settlement exception resolution workflows are available to merchants versus operators before implementing the UI.
-- Expand authenticated browser coverage to the remaining protected routes; the current mobile-navigation test uses isolated browser storage and mocked API responses.
-- Expand the viewport suite to 900, 1280, 1440 and 1920px and to remaining protected routes.
 - Continue preparing focused, reviewable pull requests with verification evidence.
 
 ## Verification
@@ -56,9 +55,10 @@ merged. Current work is on `frontend/transactions-query-state`.
 - `npm --prefix frontend run build`: passing on Vite 8.4.0.
 - `npm audit --prefix frontend --omit=dev`: 0 runtime vulnerabilities.
 - Browser verification passed for the rebuilt homepage and login at 390px and 375px; no horizontal overflow or console errors were observed.
-- `npm --prefix frontend run test:e2e`: passing (nine public/authenticated browser tests).
+- `npm --prefix frontend run test:e2e`: passing (21 public/authenticated browser tests).
 - `npm --prefix frontend test`: passing (seven tests).
-- `npm --prefix frontend run build`: passing after the Transactions page query migration.
+- `npm --prefix frontend run build`: passing after the protected-route viewport coverage.
+- Protected-route viewport browser checks: passing across 12 routes and 10 widths (320-1920px).
 - Lighthouse accessibility audits score 100 for both login and registration pages; their unrelated SEO/agentic discovery failures are unchanged.
 - Mobile workspace navigation passes at 320, 375, 390, 768, 900, 901 and 1024px; opening the drawer, Escape dismissal, focus return and resizing to desktop are verified.
 - Registration passes browser overflow checks at 320, 375, 390, 768 and 1024px; login passes at 375px. Reduced-motion behavior is verified.
