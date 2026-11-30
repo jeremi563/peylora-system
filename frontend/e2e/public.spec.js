@@ -29,6 +29,37 @@ test("login navigation renders without overflow", async ({ page }) => {
   expect(dimensions.scrollWidth).toBeLessThanOrEqual(dimensions.clientWidth);
 });
 
+test("registration page stays usable across narrow and desktop viewports", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 812 });
+  await page.goto("/register");
+
+  await expect(page.getByRole("heading", { name: "Create your account", level: 2 })).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "Full name" })).toBeVisible();
+  await expect(page.getByRole("textbox", { name: /business name/i })).toBeVisible();
+  await expect(page.getByRole("textbox", { name: /m-pesa phone/i })).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "Email address" })).toBeVisible();
+
+  for (const width of [320, 375, 390, 768, 1024]) {
+    await page.setViewportSize({ width, height: 812 });
+    const dimensions = await page.evaluate(() => ({
+      clientWidth: document.documentElement.clientWidth,
+      scrollWidth: document.documentElement.scrollWidth
+    }));
+    expect(dimensions.scrollWidth).toBeLessThanOrEqual(dimensions.clientWidth);
+  }
+});
+
+test("authentication animations respect reduced-motion preferences", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/login");
+
+  const animationDurationMs = await page.locator(".auth-card").evaluate((element) => {
+    const duration = getComputedStyle(element).animationDuration.split(",")[0];
+    return duration.endsWith("ms") ? Number.parseFloat(duration) : Number.parseFloat(duration) * 1000;
+  });
+  expect(animationDurationMs).toBeLessThan(1);
+});
+
 test("root URL loads the public homepage without authentication", async ({ page }) => {
   await page.goto("/");
 
@@ -61,6 +92,12 @@ test("workspace navigation is keyboard accessible on mobile", async ({ page }) =
 
   await page.goto("/settings");
   await expect(page.getByRole("heading", { name: "Settings", level: 1 })).toBeVisible();
+  const visualStyles = await page.locator(".settings-section").first().evaluate((element) => ({
+    brand: getComputedStyle(document.documentElement).getPropertyValue("--brand").trim(),
+    surfaceFilter: getComputedStyle(element).backdropFilter
+  }));
+  expect(visualStyles.brand).toBe("#545c2e");
+  expect(visualStyles.surfaceFilter).toContain("blur");
 
   const menuButton = page.getByRole("button", { name: "Open menu" });
   const overviewLink = page.getByRole("link", { name: "Overview" });
