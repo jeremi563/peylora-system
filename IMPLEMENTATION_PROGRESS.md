@@ -2,9 +2,10 @@
 
 ## Status
 
-Authentication and visual-system polish is in draft PR #72 on `frontend/auth-glassmorphism-polish`.
-PR #71 (responsive workspace navigation) and PR #70 (reconciliation evidence
-controls) have been merged.
+PR #72 (authentication and visual-system polish), PR #71 (responsive workspace
+navigation), and PR #70 (reconciliation evidence controls) have been merged.
+The Admin console query-state migration is in draft PR #73 on
+`frontend/admin-console-query-state`.
 
 ## Completed
 
@@ -29,12 +30,13 @@ controls) have been merged.
 - Verified PR #70's download and bank-account registration paths and request fields against the existing merchant-authorized routes and validators.
 - Added mobile workspace navigation keyboard handling, focus containment/restoration and responsive viewport coverage.
 - Aligned the active theme overrides with the charcoal/olive palette in `styles.css`.
-- Reworked login/register presentation with a responsive glass card, readable form controls and reduced-motion-aware ambient animation (current branch).
+- Reworked login/register presentation with a responsive glass card, readable form controls and reduced-motion-aware ambient animation.
+- Migrated the Admin console's protected webhook, audit-log and operations data to TanStack Query; audited webhook retries invalidate the related cached views.
+- Added unit and browser coverage for Admin role gating, retry payloads and refreshed activity data.
 
 ## Current work
 
-- Draft PR #72 contains the auth/visual-system polish and is awaiting review.
-- Continue choosing frontend work only where existing backend contracts support it.
+- Draft PR #73 contains the Admin console server-state migration and is awaiting review.
 
 ## Pending
 
@@ -50,8 +52,9 @@ controls) have been merged.
 - `npm --prefix frontend run build`: passing on Vite 8.4.0.
 - `npm audit --prefix frontend --omit=dev`: 0 runtime vulnerabilities.
 - Browser verification passed for the rebuilt homepage and login at 390px and 375px; no horizontal overflow or console errors were observed.
-- `npm --prefix frontend run test:e2e`: passing (six public/authenticated browser tests).
-- `npm --prefix frontend test`: passing (two tests).
+- `npm --prefix frontend run test:e2e`: passing (seven public/authenticated browser tests).
+- `npm --prefix frontend test`: passing (four tests).
+- `npm --prefix frontend run build`: passing after the Admin console migration.
 - Lighthouse accessibility audits score 100 for both login and registration pages; their unrelated SEO/agentic discovery failures are unchanged.
 - Mobile workspace navigation passes at 320, 375, 390, 768, 900, 901 and 1024px; opening the drawer, Escape dismissal, focus return and resizing to desktop are verified.
 - Registration passes browser overflow checks at 320, 375, 390, 768 and 1024px; login passes at 375px. Reduced-motion behavior is verified.

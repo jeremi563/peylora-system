@@ -1,71 +1,78 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, RotateCw, ShieldCheck } from "lucide-react";
 
 import { apiRequest } from "../api.js";
 import { useAuth } from "../state/auth.jsx";
-import { EmptyState, ErrorNotice, ErrorState, Modal, PageHeading, SkeletonTable, StatusBadge, formatDate } from "../components/ui.jsx";
+import { EmptyState, ErrorNotice, Modal, PageHeading, SkeletonTable, StatusBadge, formatDate } from "../components/ui.jsx";
 
 export default function AdminPage() {
   const { user } = useAuth();
-  const [webhooks, setWebhooks] = useState([]);
-  const [auditLogs, setAuditLogs] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [operations, setOperations] = useState(null);
+  const queryClient = useQueryClient();
+  const isAdmin = user?.role === "ADMIN";
   const [retrying, setRetrying] = useState(null);
   const [retryReason, setRetryReason] = useState("");
   const [retryEvidence, setRetryEvidence] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [dismissedError, setDismissedError] = useState("");
 
-  useEffect(() => {
-    if (!user || user.role !== "ADMIN") return;
+  const webhookQuery = useQuery({
+    queryKey: ["admin", "webhook-events", 10],
+    queryFn: async () => {
+      const result = await apiRequest("/api/admin/webhook-events?limit=10");
+      return result.events || result.webhookEvents || [];
+    },
+    enabled: isAdmin
+  });
+  const auditQuery = useQuery({
+    queryKey: ["admin", "audit-logs", 10],
+    queryFn: async () => {
+      const result = await apiRequest("/api/admin/audit-logs?limit=10");
+      return result.auditLogs || [];
+    },
+    enabled: isAdmin
+  });
+  const operationsQuery = useQuery({
+    queryKey: ["admin", "operations"],
+    queryFn: () => apiRequest("/api/admin/operations"),
+    enabled: isAdmin
+  });
 
-    async function load() {
-      setLoading(true);
-      try {
-        const [webhookResult, auditResult] = await Promise.all([
-          apiRequest("/api/admin/webhook-events?limit=10"),
-          apiRequest("/api/admin/audit-logs?limit=10")
-        ]);
-        const operationsResult = await apiRequest("/api/admin/operations");
-        setWebhooks(webhookResult.events || webhookResult.webhookEvents || []);
-        setAuditLogs(auditResult.auditLogs || []);
-        setOperations(operationsResult.operations || null);
-        setError("");
-      } catch (requestError) {
-        setError(requestError.message);
-      } finally {
-        setLoading(false);
+  const retryMutation = useMutation({
+    mutationFn: ({ eventId, reason, supportingEvidence }) => apiRequest(
+      `/api/admin/webhook-events/${eventId}/retry`,
+      {
+        method: "POST",
+        body: JSON.stringify({ reason, supportingEvidence })
       }
+    ),
+    onSuccess: async () => {
+      setRetrying(null);
+      setRetryReason("");
+      setRetryEvidence("");
+      await queryClient.invalidateQueries({ queryKey: ["admin"] });
     }
-
-    load();
-  }, [user]);
+  });
 
   async function retryWebhook(event) {
     event.preventDefault();
     if (!retrying) return;
-    setBusy(true);
-    setError("");
-    try {
-      await apiRequest(`/api/admin/webhook-events/${retrying.id}/retry`, {
-        method: "POST",
-        body: JSON.stringify({
-          reason: retryReason,
-          supportingEvidence: retryEvidence
-        })
-      });
-      setRetrying(null);
-      setRetryReason("");
-      setRetryEvidence("");
-      const webhookResult = await apiRequest("/api/admin/webhook-events?limit=10");
-      setWebhooks(webhookResult.events || webhookResult.webhookEvents || []);
-    } catch (requestError) {
-      setError(requestError.message);
-    } finally {
-      setBusy(false);
-    }
+    retryMutation.mutate({
+      eventId: retrying.id,
+      reason: retryReason,
+      supportingEvidence: retryEvidence
+    });
   }
+
+  const webhooks = webhookQuery.data || [];
+  const auditLogs = auditQuery.data || [];
+  const operations = operationsQuery.data?.operations || null;
+  const loading = webhookQuery.isLoading || auditQuery.isLoading || operationsQuery.isLoading;
+  const requestError = retryMutation.error?.message
+    || webhookQuery.error?.message
+    || auditQuery.error?.message
+    || operationsQuery.error?.message
+    || "";
+  const error = requestError === dismissedError ? "" : requestError;
 
   if (!user || user.role !== "ADMIN") {
     return (
@@ -91,7 +98,13 @@ export default function AdminPage() {
         title="System activity"
         description="Review webhook reliability and audit-level activity for the platform."
       />
-      <ErrorNotice message={error} onDismiss={() => setError("")} />
+      <ErrorNotice
+        message={error}
+        onDismiss={() => {
+          retryMutation.reset();
+          setDismissedError(requestError);
+        }}
+      />
 
       {loading ? (
         <SkeletonTable rows={6} cols={5} />
@@ -143,7 +156,11 @@ export default function AdminPage() {
                             <button
                               className="row-action"
                               type="button"
-                              onClick={() => setRetrying(event)}
+                              onClick={() => {
+                                retryMutation.reset();
+                                setDismissedError("");
+                                setRetrying(event);
+                              }}
                             >
                               <RotateCw size={14} /> Retry
                             </button>
@@ -198,7 +215,7 @@ export default function AdminPage() {
         </>
       )}
       {retrying && (
-        <Modal title="Retry webhook event" onClose={() => !busy && setRetrying(null)}>
+        <Modal title="Retry webhook event" onClose={() => !retryMutation.isPending && setRetrying(null)}>
           <form className="stack-form" onSubmit={retryWebhook}>
             <div className="form-note">
               Retry is an audited operator action. Provide a reason and supporting evidence.
@@ -226,11 +243,11 @@ export default function AdminPage() {
               />
             </label>
             <div className="modal-actions">
-              <button className="button button-subtle" type="button" disabled={busy} onClick={() => setRetrying(null)}>
+              <button className="button button-subtle" type="button" disabled={retryMutation.isPending} onClick={() => setRetrying(null)}>
                 Cancel
               </button>
-              <button className="button button-primary" type="submit" disabled={busy || retryReason.length < 8 || retryEvidence.length < 1}>
-                {busy ? "Retrying…" : "Retry webhook"}
+              <button className="button button-primary" type="submit" disabled={retryMutation.isPending || retryReason.length < 8 || retryEvidence.length < 1}>
+                {retryMutation.isPending ? "Retrying…" : "Retry webhook"}
               </button>
             </div>
           </form>
