@@ -39,6 +39,7 @@ Implementation is in progress on `frontend/peylora-transformation`.
 - Fixed direct root navigation so unauthenticated users load `/home` instead of being sent through the protected workspace to login.
 - Updated 404 return navigation to use the public homepage.
 - Added invoice-derived customer discovery and a customer-credit/oldest-first allocation accounting view using existing accounting APIs.
+- Added a read-only merchant profile section to Settings using the existing protected merchant profile API.
 - Migrating the dashboard from component-owned loading to TanStack Query.
 
 ## Pending
