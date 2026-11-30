@@ -5,7 +5,7 @@
 PR #72 (authentication and visual-system polish), PR #71 (responsive workspace
 navigation), PR #70 (reconciliation evidence controls), and PR #73 (Admin
 console query-state migration) have been merged. Customer accounting query-state
-work is on `frontend/customer-accounting-query-state`.
+work is in draft PR #74 on `frontend/customer-accounting-query-state`.
 
 ## Completed
 
@@ -38,7 +38,7 @@ work is on `frontend/customer-accounting-query-state`.
 
 ## Current work
 
-- Prepare a focused reviewable PR for the Customers page query-state migration.
+- Draft PR #74 contains the Customers page query-state migration and is awaiting review.
 
 ## Pending
 
