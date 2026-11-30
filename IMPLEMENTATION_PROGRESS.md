@@ -4,7 +4,8 @@
 
 PR #72 (authentication and visual-system polish), PR #71 (responsive workspace
 navigation), and PR #70 (reconciliation evidence controls) have been merged.
-Current work is on `frontend/admin-console-query-state`.
+The Admin console query-state migration is in draft PR #73 on
+`frontend/admin-console-query-state`.
 
 ## Completed
 
@@ -35,7 +36,7 @@ Current work is on `frontend/admin-console-query-state`.
 
 ## Current work
 
-- Prepare a focused reviewable PR for the Admin console server-state migration.
+- Draft PR #73 contains the Admin console server-state migration and is awaiting review.
 
 ## Pending
 
