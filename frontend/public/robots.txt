@@ -19,4 +19,4 @@ Disallow: /subscription
 Disallow: /settings
 Disallow: /api/
 
-Sitemap: https://app.peylora.com/sitemap.xml
+Sitemap: https://peylora-system.vercel.app/sitemap.xml
