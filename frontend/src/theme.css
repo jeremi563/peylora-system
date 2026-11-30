@@ -1,31 +1,31 @@
 :root {
-  --brand: #79d19a;
-  --ink: #17372e;
-  --muted: #687872;
-  --line: #dfe7e2;
+  --brand: #545c2e;
+  --ink: #202225;
+  --muted: #62645e;
+  --line: #e5e3da;
   --paper: #ffffff;
-  --wash: #f3f7f4;
-  --forest: #163c2e;
-  --forest-2: #1f4f3e;
-  --forest-3: #315f50;
-  --teal: #2d7160;
-  --teal-strong: #1f6251;
-  --teal-pale: #eaf5ef;
-  --amber: #9a6a32;
-  --amber-pale: #faf1df;
-  --coral: #a84f46;
-  --coral-pale: #faece9;
-  --blue: #52788a;
-  --blue-pale: #edf3f6;
-  --shadow: 0 22px 60px rgba(31, 63, 52, 0.10);
-  --shadow-soft: 0 12px 30px rgba(31, 63, 52, 0.06);
+  --wash: #f7f6f1;
+  --forest: #222427;
+  --forest-2: #34373b;
+  --forest-3: #46494d;
+  --teal: #545c2e;
+  --teal-strong: #444b24;
+  --teal-pale: #eeefe0;
+  --amber: #b67832;
+  --amber-pale: #fff4df;
+  --coral: #b44f49;
+  --coral-pale: #fff0ee;
+  --blue: #39749a;
+  --blue-pale: #edf5fa;
+  --shadow: 0 18px 48px rgba(32, 34, 37, 0.09);
+  --shadow-soft: 0 12px 28px rgba(32, 34, 37, 0.06);
   font-family: Aptos, "Helvetica Neue", Arial, sans-serif;
-  background: #f7f8f5;
+  background: #f7f6f1;
   color: var(--ink);
 }
 
 body {
-  background: #f7f8f5;
+  background: #f7f6f1;
 }
 
 h1,
@@ -52,7 +52,7 @@ textarea,
 }
 
 :focus-visible {
-  outline: 3px solid rgba(45, 113, 96, 0.38);
+  outline: 3px solid rgba(138, 148, 80, 0.65);
   outline-offset: 3px;
 }
 
@@ -109,7 +109,7 @@ textarea,
 
 .sidebar-host,
 .sidebar {
-  background: #17372e;
+  background: linear-gradient(180deg, #26282b 0%, #1b1d1f 100%);
 }
 
 .sidebar {
@@ -117,12 +117,12 @@ textarea,
 }
 
 .nav-item.active {
-  background: #edf3ef;
-  color: #17372e;
+  background: #34373b;
+  color: #ffffff;
 }
 
 .nav-item.active::before {
-  background: #79d19a;
+  background: #b4bc83;
 }
 
 .landing-shell {

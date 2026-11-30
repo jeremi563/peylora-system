@@ -2,10 +2,9 @@
 
 ## Status
 
-Implementation is in progress on `frontend/responsive-workspace-navigation`;
-draft PR #71 is awaiting review.
-PR #70, which adds bank-account registration and original settlement-evidence
-downloads, has been merged.
+Implementation is in progress on `frontend/auth-glassmorphism-polish`.
+PR #71 (responsive workspace navigation) and PR #70 (reconciliation evidence
+controls) have been merged.
 
 ## Completed
 
@@ -28,11 +27,13 @@ downloads, has been merged.
 - Added Playwright public-route coverage and separated it from Vitest collection.
 - Opened GitHub issue #59 for the missing merchant Provider Transaction collection endpoint.
 - Verified PR #70's download and bank-account registration paths and request fields against the existing merchant-authorized routes and validators.
-- Added mobile workspace navigation keyboard handling, focus containment/restoration and responsive viewport coverage (current branch; awaiting review).
+- Added mobile workspace navigation keyboard handling, focus containment/restoration and responsive viewport coverage.
+- Aligned the active theme overrides with the charcoal/olive palette in `styles.css`.
+- Reworked login/register presentation with a responsive glass card, readable form controls and reduced-motion-aware ambient animation (current branch).
 
 ## Current work
 
-- Draft PR #71 contains the implemented and browser-tested mobile workspace navigation changes.
+- Finalize and publish the auth/visual-system polish as a focused PR.
 - Continue choosing frontend work only where existing backend contracts support it.
 
 ## Pending
@@ -41,7 +42,7 @@ downloads, has been merged.
 - Review remaining high-churn merchant pages for server-state migrations supported by their current contracts.
 - Confirm which settlement exception resolution workflows are available to merchants versus operators before implementing the UI.
 - Expand authenticated browser coverage to the remaining protected routes; the current mobile-navigation test uses isolated browser storage and mocked API responses.
-- Run axe-core accessibility checks and the complete 320, 375, 390, 768, 1024, 1280, 1440 and 1920 viewport suite.
+- Expand the viewport suite to 900, 1280, 1440 and 1920px and to remaining protected routes.
 - Continue preparing focused, reviewable pull requests with verification evidence.
 
 ## Verification
@@ -49,9 +50,11 @@ downloads, has been merged.
 - `npm --prefix frontend run build`: passing on Vite 8.4.0.
 - `npm audit --prefix frontend --omit=dev`: 0 runtime vulnerabilities.
 - Browser verification passed for the rebuilt homepage and login at 390px and 375px; no horizontal overflow or console errors were observed.
-- `npm --prefix frontend run test:e2e`: passing (three public-route tests and a mocked-authenticated workspace navigation test).
+- `npm --prefix frontend run test:e2e`: passing (six public/authenticated browser tests).
 - `npm --prefix frontend test`: passing (two tests).
+- Lighthouse accessibility audits score 100 for both login and registration pages; their unrelated SEO/agentic discovery failures are unchanged.
 - Mobile workspace navigation passes at 320, 375, 390, 768, 900, 901 and 1024px; opening the drawer, Escape dismissal, focus return and resizing to desktop are verified.
+- Registration passes browser overflow checks at 320, 375, 390, 768 and 1024px; login passes at 375px. Reduced-motion behavior is verified.
 - Authenticated live-backend workflows remain untested because approved credentials are unavailable.
 
 ## Known issues
@@ -60,4 +63,3 @@ downloads, has been merged.
 - Team/workspace invitation APIs were not found; Team screens must remain informational or unimplemented.
 - Invoice status precedence for overdue versus partially paid is still unresolved in domain documentation.
 - Existing `sessionStorage` token handling needs threat-model and browser verification.
-- Browser-generated `.playwright-mcp/` artifacts remain untracked and are not owned by this implementation work.

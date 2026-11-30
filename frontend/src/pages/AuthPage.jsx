@@ -71,7 +71,7 @@ export default function AuthPage({ mode }) {
   }
 
   return (
-    <div className="auth-page">
+    <div className={`auth-page auth-${mode}`}>
       <aside className="auth-aside">
         <div className="brand-lockup auth-brand"><img src="/brand/peylora-primary-dark.svg" alt="Peylora" /></div>
         <div className="auth-aside-copy"><span className="eyebrow">MPESA · MERCHANT TOOLS</span><h1>Clear payments.<br /><em>Calmer business.</em></h1><p>Manage payment requests, follow transactions, and keep your records in one place.</p></div>
@@ -79,16 +79,21 @@ export default function AuthPage({ mode }) {
         <div className="auth-lines" aria-hidden="true"><span /><span /><span /><span /></div>
       </aside>
       <main className="auth-main">
-        <div className="auth-form-wrap">
-          <span className="eyebrow">MERCHANT WORKSPACE</span>
-          <h2>{isRegister ? "Create your account" : "Welcome back"}</h2>
+        <section className="auth-form-wrap auth-card" aria-labelledby="auth-heading">
+          <div className="auth-card-eyebrow">
+            <span className="auth-card-mark" aria-hidden="true"><LockKeyhole size={15} /></span>
+            <span className="eyebrow">{isRegister ? "NEW WORKSPACE" : "MERCHANT WORKSPACE"}</span>
+          </div>
+          <h2 id="auth-heading">{isRegister ? "Create your account" : "Welcome back"}</h2>
           <p className="auth-subtitle">{isRegister ? "Set up your business workspace to get started." : "Sign in to your merchant workspace."}</p>
           <ErrorNotice message={error} />
           <SuccessNotice message={success} />
           <form className="auth-form" onSubmit={submit}>
             {isRegister && <>
-              <label>Full name<span className="input-wrap"><UserRound size={17} /><input autoComplete="name" required value={form.name} onChange={(event) => change("name", event.target.value)} placeholder="Your name" /></span></label>
-              <label>Business name <small>Optional</small><span className="input-wrap"><Store size={17} /><input autoComplete="organization" value={form.businessName} onChange={(event) => change("businessName", event.target.value)} placeholder="Business name" /></span></label>
+              <div className="auth-register-grid">
+                <label>Full name<span className="input-wrap"><UserRound size={17} /><input autoComplete="name" required value={form.name} onChange={(event) => change("name", event.target.value)} placeholder="Your name" /></span></label>
+                <label>Business name <small>Optional</small><span className="input-wrap"><Store size={17} /><input autoComplete="organization" value={form.businessName} onChange={(event) => change("businessName", event.target.value)} placeholder="Business name" /></span></label>
+              </div>
               <label>M-Pesa phone <small>Optional · enter 254… or 07…</small><span className="input-wrap"><input inputMode="numeric" value={form.phoneNumber} onChange={(event) => change("phoneNumber", event.target.value)} placeholder="2547XXXXXXXX" /></span></label>
             </>}
             <label>Email address<span className="input-wrap"><Mail size={17} /><input type="email" autoComplete="email" required value={form.email} onChange={(event) => change("email", event.target.value)} placeholder="name@business.com" /></span></label>
@@ -102,7 +107,7 @@ export default function AuthPage({ mode }) {
           </form>
           <div className="auth-switch">{isRegister ? "Already have an account?" : "New to Peylora?"} <Link to={isRegister ? "/login" : "/register"}>{isRegister ? "Sign in" : "Create account"}</Link></div>
           <div className="auth-legal">By continuing, you agree to use this application in accordance with your organization’s policies.</div>
-        </div>
+        </section>
       </main>
     </div>
   );
