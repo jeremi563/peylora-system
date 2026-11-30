@@ -10,7 +10,7 @@ import {
   Upload
 } from "lucide-react";
 
-import { apiRequest } from "../api.js";
+import { apiRequest, downloadReport } from "../api.js";
 import {
   EmptyState,
   ErrorNotice,
@@ -36,6 +36,9 @@ export default function ReconciliationPage() {
   const [matchingImportId, setMatchingImportId] = useState("");
   const [batchId, setBatchId] = useState("");
   const [depositId, setDepositId] = useState("");
+  const [accountAlias, setAccountAlias] = useState("");
+  const [bankReference, setBankReference] = useState("");
+  const [accountLast4, setAccountLast4] = useState("");
 
   const profiles = useQuery({
     queryKey: reconcileKey("profiles"),
@@ -131,6 +134,42 @@ export default function ReconciliationPage() {
     },
     onError: (requestError) => setError(requestError.message)
   });
+
+  const accountMutation = useMutation({
+    mutationFn: () => apiRequest("/api/settlement/bank-accounts", {
+      method: "POST",
+      body: JSON.stringify({
+        accountAlias,
+        ...(bankReference ? { bankReference } : {}),
+        ...(accountLast4 ? { accountLast4 } : {})
+      })
+    }),
+    onSuccess: (result) => {
+      setAccountAlias("");
+      setBankReference("");
+      setAccountLast4("");
+      setToast({
+        type: "success",
+        message: result.duplicate ? "Bank account was already registered." : "Bank account registered."
+      });
+      queryClient.invalidateQueries({ queryKey: reconcileKey("bank-accounts") });
+    },
+    onError: (requestError) => setError(requestError.message)
+  });
+
+  async function downloadImport(item) {
+    const importId = item.id;
+    const filename = item.original_filename || item.originalFilename || `settlement-evidence-${importId}`;
+    try {
+      await downloadReport(
+        `/api/settlement-evidence/imports/${importId}/download`,
+        filename
+      );
+      setToast({ type: "success", message: "Original evidence downloaded." });
+    } catch (requestError) {
+      setError(requestError.message);
+    }
+  }
 
   const anyLoading =
     profiles.isLoading ||
@@ -250,7 +289,18 @@ export default function ReconciliationPage() {
                         <strong>{item.original_filename || item.originalFilename}</strong>
                         <small>{item.profile_name || item.profileName || "Source profile"} · {formatDate(item.created_at)}</small>
                       </div>
-                      <StatusBadge status={item.status || "IMPORTED"} />
+                      <div className="table-actions">
+                        <StatusBadge status={item.status || "IMPORTED"} />
+                        <button
+                          className="icon-button"
+                          type="button"
+                          aria-label="Download original evidence"
+                          title="Download original evidence"
+                          onClick={() => downloadImport(item)}
+                        >
+                          <FileUp size={14} />
+                        </button>
+                      </div>
                     </article>
                   ))}
                 </div>
@@ -315,6 +365,43 @@ export default function ReconciliationPage() {
               <div className="surface-heading">
                 <div><span className="eyebrow">BANK EVIDENCE</span><h3>Record a bank deposit</h3></div>
               </div>
+              <div className="reconciliation-form">
+                <label>
+                  Bank account alias
+                  <input value={accountAlias} onChange={(event) => setAccountAlias(event.target.value)} minLength="2" maxLength="100" placeholder="Operating account" />
+                </label>
+                <label>
+                  Bank reference <small>Optional</small>
+                  <input value={bankReference} onChange={(event) => setBankReference(event.target.value)} maxLength="100" placeholder="Account or bank reference" />
+                </label>
+                <label>
+                  Last 4 digits <small>Optional</small>
+                  <input value={accountLast4} onChange={(event) => setAccountLast4(event.target.value.replace(/\D/g, "").slice(0, 4))} inputMode="numeric" placeholder="1234" />
+                </label>
+                <button
+                  className="button button-secondary"
+                  type="button"
+                  disabled={accountAlias.trim().length < 2 || accountMutation.isPending}
+                  onClick={() => accountMutation.mutate()}
+                >
+                  <Banknote size={15} /> {accountMutation.isPending ? "Registering…" : "Register account"}
+                </button>
+              </div>
+              {(accounts.data?.bankAccounts || []).length > 0 && (
+                <div className="reconciliation-subhead"><strong>Registered accounts</strong></div>
+              )}
+              {(accounts.data?.bankAccounts || []).slice(0, 4).map((account) => (
+                <div className="reconciliation-list" key={account.id}>
+                  <article>
+                    <div>
+                      <strong>{account.account_alias}</strong>
+                      <small>{account.bank_reference || "No bank reference"} · {account.account_last4 ? `•••• ${account.account_last4}` : "No last 4 digits"}</small>
+                    </div>
+                    <StatusBadge status={account.status || "ACTIVE"} />
+                  </article>
+                </div>
+              ))}
+
               <form className="reconciliation-form" onSubmit={submitDeposit}>
                 <label>
                   Account alias
