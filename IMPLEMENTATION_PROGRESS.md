@@ -35,6 +35,7 @@ Implementation is in progress on `frontend/peylora-transformation`.
 - Notifications reads and read-state mutations now use TanStack Query.
 - Invoice list/detail/create/status/payment-link operations now use TanStack Query mutations and cache invalidation.
 - Payment Link list/create/deactivate operations now use TanStack Query mutations and cache invalidation.
+- Payment Request list/detail/create operations now use TanStack Query; pending details poll through Query refetch intervals.
 - Migrating the dashboard from component-owned loading to TanStack Query.
 
 ## Pending

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowDownToLine, Check, CheckCircle2, ChevronLeft, ChevronRight, Copy, LoaderCircle, Plus, Search, TriangleAlert } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
 
@@ -7,79 +8,99 @@ import { EmptyState, ErrorNotice, ErrorState, formatDate, formatKes, Modal, Page
 
 export default function PaymentsPage() {
   const [query, setQuery] = useSearchParams();
-  const [payments, setPayments] = useState([]);
-  const [pagination, setPagination] = useState({ page: 1, limit: 25, total: 0, pages: 0 });
   const [status, setStatus] = useState("");
   const [search, setSearch] = useState("");
-  const [loading, setLoading] = useState(true);
+  const [page, setPage] = useState(1);
   const [error, setError] = useState("");
   const [modal, setModal] = useState(false);
-  const [selected, setSelected] = useState(null);
-  const [busy, setBusy] = useState(false);
+  const [selectedId, setSelectedId] = useState(null);
+  const [optimisticSelected, setOptimisticSelected] = useState(null);
   const [copied, setCopied] = useState("");
   const [toast, setToast] = useState(null);
   const [form, setForm] = useState({ amount: "", phoneNumber: "", description: "" });
   const paymentIntent = useRef(null);
+  const queryClient = useQueryClient();
 
-  async function load(page = 1) {
-    setLoading(true);
-    try {
+  const paymentsQuery = useQuery({
+    queryKey: ["payments", "list", page, status, search],
+    queryFn: () => {
       const params = new URLSearchParams({ page: String(page), limit: "25" });
       if (status) params.set("status", status);
       if (search.trim()) params.set("search", search.trim());
-      const result = await apiRequest(`/api/payments?${params}`);
-      setPayments(result.payments || []);
-      setPagination(result.pagination);
-      setError("");
-      const selectedId = query.get("selected");
-      if (selectedId) {
-        const match = result.payments?.find((item) => item.id === selectedId);
-        if (match) openPayment(match.id);
-        setQuery({}, { replace: true });
-      }
-    } catch (requestError) {
-      setError(requestError.message);
-    } finally {
-      setLoading(false);
+      return apiRequest(`/api/payments?${params}`);
     }
+  });
+
+  const detailQuery = useQuery({
+    queryKey: ["payments", "detail", selectedId],
+    queryFn: () => apiRequest(`/api/payments/${selectedId}`),
+    enabled: Boolean(selectedId),
+    refetchInterval: (query) =>
+      query.state.data?.payment?.status === "PENDING" ? 2500 : false
+  });
+
+  const createMutation = useMutation({
+    mutationFn: (variables) => apiRequest("/api/payments", {
+      method: "POST",
+      headers: { "Idempotency-Key": variables.key },
+      body: JSON.stringify(variables.body)
+    }),
+    onSuccess: (result, variables) => {
+      paymentIntent.current = null;
+      setModal(false);
+      const initialPayment = {
+        id: result.paymentId,
+        reference: result.accountReference,
+        amount: Number(variables.body.amount),
+        fulfillment: { status: "UNFULFILLED", amountReceived: 0 },
+        phone_number: variables.body.phoneNumber,
+        description: variables.body.description,
+        status: result.status,
+        created_at: new Date().toISOString(),
+        transactions: [{ id: result.transactionId, status: result.status, checkoutRequestId: result.daraja?.CheckoutRequestID }]
+      };
+      setForm({ amount: "", phoneNumber: "", description: "" });
+      setOptimisticSelected(initialPayment);
+      setSelectedId(result.paymentId);
+      setToast({
+        type: result.reused ? "success" : "info",
+        message: result.reused
+          ? "Existing payment attempt restored without another STK push"
+          : `STK push sent to ${initialPayment.phone_number}`
+      });
+      setPage(1);
+      queryClient.invalidateQueries({ queryKey: ["payments", "list"] });
+    },
+    onError: (requestError) => setError(requestError.message)
+  });
+
+  const payments = paymentsQuery.data?.payments || [];
+  const pagination = paymentsQuery.data?.pagination || { page: 1, limit: 25, total: 0, pages: 0 };
+  const loading = paymentsQuery.isLoading;
+  const queryError = paymentsQuery.error?.message || "";
+  const busy = createMutation.isPending;
+  const selected = detailQuery.data?.payment || optimisticSelected;
+
+  function load(nextPage = 1) {
+    setPage(nextPage);
   }
 
-  useEffect(() => { load(1); }, [status]);
+  function openPayment(id) {
+    setOptimisticSelected(null);
+    setSelectedId(id);
+  }
 
-  // Phase 17: Live polling for open pending payment
   useEffect(() => {
-    if (!selected?.id || selected.status !== "PENDING") return undefined;
-    const timer = window.setInterval(async () => {
-      try {
-        const result = await apiRequest(`/api/payments/${selected.id}`);
-        if (result.payment) {
-          setSelected(result.payment);
-          if (result.payment.status !== "PENDING") {
-            load(pagination.page);
-            if (result.payment.status === "SUCCESS") {
-              setToast({ type: "success", message: `Payment attempt for ${result.payment.reference} confirmed!` });
-            }
-          }
-        }
-      } catch {
-        // Continue silently on transient poll errors
-      }
-    }, 2500);
-    return () => window.clearInterval(timer);
-  }, [selected?.id, selected?.status, pagination.page]);
-
-  async function openPayment(id) {
-    try {
-      const result = await apiRequest(`/api/payments/${id}`);
-      setSelected(result.payment);
-    } catch (requestError) {
-      setError(requestError.message);
+    const selectedIdFromQuery = query.get("selected");
+    if (!selectedIdFromQuery || !payments.length) return;
+    if (payments.some((payment) => payment.id === selectedIdFromQuery)) {
+      openPayment(selectedIdFromQuery);
+      setQuery({}, { replace: true });
     }
-  }
+  }, [query, payments, setQuery]);
 
   async function createPayment(event) {
     event.preventDefault();
-    setBusy(true);
     setError("");
     const requestBody = {
       amount: Number(form.amount),
@@ -93,40 +114,10 @@ export default function PaymentsPage() {
         key: crypto.randomUUID()
       };
     }
-
-    try {
-      const result = await apiRequest("/api/payments", {
-        method: "POST",
-        headers: { "Idempotency-Key": paymentIntent.current.key },
-        body: JSON.stringify(requestBody)
-      });
-      paymentIntent.current = null;
-      setModal(false);
-      const initialPayment = {
-        id: result.paymentId,
-        reference: result.accountReference,
-        amount: Number(form.amount),
-        fulfillment: { status: "UNFULFILLED", amountReceived: 0 },
-        phone_number: form.phoneNumber,
-        description: form.description,
-        status: result.status,
-        created_at: new Date().toISOString(),
-        transactions: [{ id: result.transactionId, status: result.status, checkoutRequestId: result.daraja?.CheckoutRequestID }]
-      };
-      setForm({ amount: "", phoneNumber: "", description: "" });
-      setSelected(initialPayment);
-      setToast({
-        type: result.reused ? "success" : "info",
-        message: result.reused
-          ? "Existing payment attempt restored without another STK push"
-          : `STK push sent to ${initialPayment.phone_number}`
-      });
-      await load(1);
-    } catch (requestError) {
-      setError(requestError.message);
-    } finally {
-      setBusy(false);
-    }
+    createMutation.mutate({
+      key: paymentIntent.current.key,
+      body: requestBody
+    });
   }
 
   async function copyText(text, key) {
@@ -169,7 +160,7 @@ export default function PaymentsPage() {
           </>
         }
       />
-      <ErrorNotice message={error} onDismiss={() => setError("")} />
+      <ErrorNotice message={error || queryError || detailQuery.error?.message || ""} onDismiss={() => setError("")} />
       <section className="surface table-surface">
         <div className="table-toolbar">
           <div className="search-field">
@@ -184,7 +175,7 @@ export default function PaymentsPage() {
           </div>
           <label className="filter-label">
             Status{" "}
-            <select value={status} onChange={(event) => setStatus(event.target.value)}>
+            <select value={status} onChange={(event) => { setStatus(event.target.value); setPage(1); }}>
               <option value="">All statuses</option>
               {["PENDING", "SUCCESS", "FAILED", "CANCELLED", "TIMEOUT"].map((item) => (
                 <option key={item}>{item}</option>
@@ -195,8 +186,8 @@ export default function PaymentsPage() {
 
         {loading ? (
           <SkeletonTable rows={6} cols={6} />
-        ) : error && !payments.length ? (
-          <ErrorState message={error} onRetry={() => load(1)} />
+        ) : (error || queryError) && !payments.length ? (
+          <ErrorState message={error || queryError} onRetry={() => paymentsQuery.refetch()} />
         ) : payments.length ? (
           <>
             <div className="table-scroll">
@@ -249,7 +240,7 @@ export default function PaymentsPage() {
             title="No matching payments"
             description="Adjust the filters or create a new payment request."
             action={
-              <button className="button button-secondary" type="button" onClick={() => { setStatus(""); setSearch(""); }}>
+              <button className="button button-secondary" type="button" onClick={() => { setStatus(""); setSearch(""); setPage(1); }}>
                 Clear filters
               </button>
             }
@@ -286,7 +277,7 @@ export default function PaymentsPage() {
       )}
 
       {selected && (
-        <Modal title="Payment details" wide onClose={() => setSelected(null)}>
+        <Modal title="Payment details" wide onClose={() => { setSelectedId(null); setOptimisticSelected(null); }}>
           {selected.status === "PENDING" && (
             <div className="live-callout callout-pending">
               <LoaderCircle size={16} className="spin" />
@@ -378,7 +369,7 @@ export default function PaymentsPage() {
           )}
 
           <div className="modal-actions">
-            <button className="button button-subtle" type="button" onClick={() => setSelected(null)}>Close</button>
+            <button className="button button-subtle" type="button" onClick={() => { setSelectedId(null); setOptimisticSelected(null); }}>Close</button>
           </div>
         </Modal>
       )}
