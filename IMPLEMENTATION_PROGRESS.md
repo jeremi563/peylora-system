@@ -41,7 +41,7 @@ Current work is on `frontend/protected-route-viewports`.
 
 ## Current work
 
-- Protected-route viewport checks pass; preparing a focused draft PR.
+- Draft PR #76 adds protected-route viewport checks and is awaiting review.
 
 ## Pending
 
