@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { ArrowDownToLine, BarChart3, CalendarDays, CircleDollarSign, ReceiptText, TriangleAlert } from "lucide-react";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
@@ -13,42 +14,41 @@ function initialRange() {
 
 export default function AnalyticsPage() {
   const [range, setRange] = useState(initialRange);
+  const [appliedRange, setAppliedRange] = useState(initialRange);
   const [interval, setInterval] = useState("day");
-  const [dashboard, setDashboard] = useState(null);
-  const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [exporting, setExporting] = useState("");
   const [toast, setToast] = useState(null);
 
-  async function load() {
-    setLoading(true);
-    try {
-      const params = new URLSearchParams({ ...range, interval });
-      const result = await apiRequest(`/api/analytics/dashboard?${params}`);
-      setDashboard(result.dashboard);
+  const dashboardQuery = useQuery({
+    queryKey: ["analytics", "dashboard", appliedRange.from, appliedRange.to, interval],
+    queryFn: () => apiRequest(
+      `/api/analytics/dashboard?${new URLSearchParams({ ...appliedRange, interval })}`
+    )
+  });
+  const exportMutation = useMutation({
+    mutationFn: (format) => downloadReport(
+      `/api/analytics/reports/transactions?from=${range.from}&to=${range.to}&format=${format}`,
+      `transactions-${range.from}-to-${range.to}.${format}`
+    ),
+    onSuccess: (_data, format) => {
+      setToast({ type: "success", message: `Downloaded ${format.toUpperCase()} report successfully` });
       setError("");
-    } catch (requestError) {
-      setError(requestError.message);
-    } finally {
-      setLoading(false);
-    }
+    },
+    onError: (requestError) => setError(requestError.message)
+  });
+
+  const dashboard = dashboardQuery.data?.dashboard || null;
+  const loading = dashboardQuery.isLoading;
+  const queryError = dashboardQuery.error?.message || "";
+  const exportFormat = exportMutation.isPending ? exportMutation.variables : "";
+
+  function load() {
+    setAppliedRange(range);
+    dashboardQuery.refetch();
   }
 
-  useEffect(() => { load(); }, [interval]);
-
-  async function exportReport(format) {
-    setExporting(format);
-    try {
-      await downloadReport(
-        `/api/analytics/reports/transactions?from=${range.from}&to=${range.to}&format=${format}`,
-        `transactions-${range.from}-to-${range.to}.${format}`
-      );
-      setToast({ type: "success", message: `Downloaded ${format.toUpperCase()} report successfully` });
-    } catch (requestError) {
-      setError(requestError.message);
-    } finally {
-      setExporting("");
-    }
+  function exportReport(format) {
+    exportMutation.mutate(format);
   }
 
   return (
@@ -65,16 +65,16 @@ export default function AnalyticsPage() {
                 className="button button-subtle"
                 key={format}
                 type="button"
-                disabled={Boolean(exporting)}
+                disabled={exportMutation.isPending}
                 onClick={() => exportReport(format)}
               >
-                <ArrowDownToLine size={14} /> {exporting === format ? "Preparing…" : format.toUpperCase()}
+                <ArrowDownToLine size={14} /> {exportFormat === format ? "Preparing…" : format.toUpperCase()}
               </button>
             ))}
           </div>
         }
       />
-      <ErrorNotice message={error} onDismiss={() => setError("")} />
+      <ErrorNotice message={error || queryError} onDismiss={() => setError("")} />
       <section className="surface analytics-filter">
         <CalendarDays size={17} />
         <label>
@@ -100,8 +100,8 @@ export default function AnalyticsPage() {
 
       {loading ? (
         <LoadingState label="Calculating merchant analytics and revenue curves..." />
-      ) : error && !dashboard ? (
-        <ErrorState title="Could not calculate analytics" message={error} onRetry={load} />
+      ) : (error || queryError) && !dashboard ? (
+        <ErrorState title="Could not calculate analytics" message={error || queryError} onRetry={load} />
       ) : dashboard ? (
         <>
           <div className="analytics-kpis">
