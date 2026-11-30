@@ -2,7 +2,7 @@
 
 ## Status
 
-Implementation is in progress on `frontend/auth-glassmorphism-polish`.
+Authentication and visual-system polish is in draft PR #72 on `frontend/auth-glassmorphism-polish`.
 PR #71 (responsive workspace navigation) and PR #70 (reconciliation evidence
 controls) have been merged.
 
@@ -33,7 +33,7 @@ controls) have been merged.
 
 ## Current work
 
-- Finalize and publish the auth/visual-system polish as a focused PR.
+- Draft PR #72 contains the auth/visual-system polish and is awaiting review.
 - Continue choosing frontend work only where existing backend contracts support it.
 
 ## Pending
