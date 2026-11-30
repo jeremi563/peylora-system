@@ -2,7 +2,8 @@
 
 ## Status
 
-Implementation is in progress on `frontend/responsive-workspace-navigation`.
+Implementation is in progress on `frontend/responsive-workspace-navigation`;
+draft PR #71 is awaiting review.
 PR #70, which adds bank-account registration and original settlement-evidence
 downloads, has been merged.
 
@@ -31,7 +32,7 @@ downloads, has been merged.
 
 ## Current work
 
-- The mobile workspace navigation branch is implemented and browser-tested; prepare a focused PR after final review of the diff.
+- Draft PR #71 contains the implemented and browser-tested mobile workspace navigation changes.
 - Continue choosing frontend work only where existing backend contracts support it.
 
 ## Pending
