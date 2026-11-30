@@ -30,11 +30,11 @@ function RouteLoading() {
   return <div className="app-loading">Opening workspace</div>;
 }
 
-function PrivateRoute({ children }) {
+function RootRoute() {
   const { ready, user } = useAuth();
   if (!ready) return <div className="app-loading">Loading workspace</div>;
-  if (!user) return <Navigate to="/login" replace />;
-  return children;
+  if (!user) return <Navigate to="/home" replace />;
+  return <AppShell />;
 }
 
 export default function App() {
@@ -53,7 +53,7 @@ export default function App() {
         <Route path="/docs" element={<DeveloperPage />} />
         <Route path="/swagger" element={<SwaggerPage />} />
         <Route path="/pay/:reference" element={<PublicPaymentPage />} />
-        <Route path="/" element={<PrivateRoute><AppShell /></PrivateRoute>}>
+        <Route path="/" element={<RootRoute />}>
           <Route index element={<DashboardPage />} />
           <Route path="payments" element={<PaymentsPage />} />
           <Route path="transactions" element={<TransactionsPage />} />
